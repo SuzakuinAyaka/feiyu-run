@@ -6,7 +6,7 @@ import { Renderer } from '../src/render.js';
 
 test('背景先画太阳再画云朵，云层始终位于太阳上方', () => {
   const fills = [];
-  const c = new Proxy({}, {
+  const c = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, {
     get: (target, key) => key in target ? target[key] : () => { if (key === 'fill') fills.push(target.fillStyle); },
     set: (target, key, value) => { target[key] = value; return true; },
   });
@@ -22,7 +22,8 @@ test('沙滩小物位于跑道下方，椰树从沙地表面向上生长', () =>
     const layout = sceneryLayout(width, height, ground);
     assert.ok(layout.beachItems.every((item) => item.y - item.radius >= ground + 48));
     assert.ok(layout.palms.length > 0);
-    assert.ok(layout.palms.every((p) => p.y === ground + 2 && p.y - p.h < ground));
+    // 根脚及其覆沙在跑道后方，树冠朝上，整棵树不会被前景沙面切断。
+    assert.ok(layout.palms.every((p) => p.y > ground - 18 && p.y + p.h * 0.053 < ground && p.y - p.h < p.y));
   }
 });
 test('海星和贝壳使用独立种子随机分布，同一种子跨帧保持稳定', () => {

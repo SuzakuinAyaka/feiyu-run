@@ -64,8 +64,16 @@ body[data-state="over"] #scene { animation: collision-shake 240ms ease-out; }
   60% { transform: translateX(-1.5px); }
   80% { transform: translateX(0.75px); }
 }
-#scoreboard { position: absolute; top: 25%; right: max(24px, 4vw); display: flex; gap: 28px; pointer-events: none; font-size: clamp(18px, 2.4vw, 30px); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; }
-.score-label { color: var(--muted); margin-right: 8px; }
+#scoreboard {
+  position: absolute; top: max(22px, env(safe-area-inset-top)); left: max(24px, env(safe-area-inset-left));
+  display: flex; align-items: center; gap: 18px; pointer-events: none;
+  color: #173f50; font: 600 clamp(18px, 2.4vw, 30px)/1.1 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+#scoreboard > div { display: grid; gap: 4px; }
+#scoreboard > div + div { padding-left: 18px; border-left: 1px solid rgb(23 63 80 / 30%); }
+.score-label { color: #315564; font: 600 12px/1.2 Arial, "Microsoft YaHei", sans-serif; }
+#best { color: #365d69; font-size: 0.8em; }
 #score.new-record { text-shadow: 0 0 8px rgb(46 155 240 / 48%), 0 0 20px rgb(63 178 255 / 35%); animation: record-breathe 2200ms ease-in-out infinite; }
 @keyframes record-breathe {
   0%, 100% { text-shadow: 0 0 4px rgb(46 155 240 / 25%), 0 0 10px rgb(63 178 255 / 18%); }
@@ -73,15 +81,20 @@ body[data-state="over"] #scene { animation: collision-shake 240ms ease-out; }
 }
 body[data-state="paused"] #score.new-record { animation-play-state: paused; }
 body[data-state="over"] #score.new-record { animation: none; }
-#overlay { position: absolute; z-index: 3; top: 34%; left: 0; right: 0; margin-inline: auto; width: min(90%, 360px); text-align: center; }
-#overlay h2 { margin: 0 0 12px; font-size: 24px; letter-spacing: 0.1em; }
+#overlay { position: absolute; z-index: 3; top: 45%; left: 50%; transform: translate(-50%, -50%); width: min(calc(100% - 36px), 350px); text-align: center; }
+#overlay h2 { margin: 0 0 8px; font-size: 22px; }
 #overlay p { margin: 0 0 20px; font-size: 16px; line-height: 1.5; }
-#continue { padding: 12px 26px; color: var(--paper); background: var(--accent); min-height: 44px; }
+body[data-state="over"] #overlay-note { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#continue { padding: 12px 26px; color: var(--paper); background: #215d68; min-height: 44px; }
 #continue:hover { background: var(--ink); }
+#home { min-height: 44px; padding: 8px 14px; background: transparent; color: var(--muted); }
 #utilities { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); right: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; z-index: 2; }
-#utilities button { padding: 10px 4px; background: transparent; font-size: 13px; }
+#utilities button, #preferences button { min-width: 44px; min-height: 44px; }
+#utilities button { padding: 10px 12px; background: transparent; font-size: 14px; }
+#utilities #pause { color: white; background: #215d68; font-weight: 600; }
+#pause::before { content: ''; display: inline-block; width: 3px; height: 0.85em; border-inline: 3px solid currentColor; margin-inline-end: 7px; vertical-align: -0.04em; }
 #preferences { position: fixed; top: max(16px, env(safe-area-inset-top)); right: 24px; display: flex; align-items: center; gap: 16px; z-index: 2; }
-#preferences button { padding: 10px 4px; min-height: 40px; background: transparent; font-size: 13px; }
+#preferences button { padding: 10px 4px; background: transparent; font-size: 13px; }
 /* 游戏工具文字使用更通透的纯白毛玻璃，入口继续保持极简。 */
 body:not([data-state="ready"]) #utilities, body:not([data-state="ready"]) #preferences {
   padding: 4px 10px;
@@ -113,7 +126,11 @@ dialog, #overlay, #touch-controls button, #retry-load {
   border: 1px solid var(--glass-edge);
   box-shadow: 0 10px 36px rgb(26 65 92 / 12%), inset 0 1px 0 rgb(255 255 255 / 65%);
 }
-#overlay { padding: 26px; border-radius: var(--radius-panel); }
+#overlay { --surface-fill: rgb(255 251 239 / 94%); padding: 26px; border-radius: var(--radius-panel); }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid #c2d7d6; }
+.settings-actions button { min-height: 44px; padding: 8px 14px; color: #234e59; background: #e2eeeb; }
+.settings-actions button[aria-pressed="true"] { background: #215d68; color: white; }
+#utilities button:active, #continue:active, #touch-controls button:active { transform: translateY(1px); }
 #touch-controls button, #retry-load { position: relative; }
 /* 仅背景伪元素做圆角裁剪，外层阴影与键盘焦点轮廓不被裁掉。 */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (clip-path: inset(0 round 1px)) {
@@ -212,8 +229,9 @@ dialog form button:hover { background: var(--ink); color: var(--paper); }
   #touch-controls span { font-size: 12px; margin-top: 2px; }
   #start-hint { font-size: 20px; }
   #entrance { padding-top: 18vh; padding-top: 18svh; }
-  #scoreboard { top: 22%; flex-direction: column; align-items: flex-end; gap: 8px; right: 20px; }
-  #utilities { right: 20px; left: 20px; justify-content: center; }
+  #scoreboard { gap: 12px; left: max(16px, env(safe-area-inset-left)); }
+  #scoreboard > div + div { padding-left: 12px; }
+  #utilities { right: 0; left: 0; width: max-content; max-width: calc(100% - 32px); margin-inline: auto; justify-content: center; }
   #preferences { right: 20px; }
   /* 小型语言底板使用半透明白底，避免移动端滤镜合成产生直角色块。 */
   body:not([data-state="ready"]) #preferences {
@@ -222,7 +240,6 @@ dialog form button:hover { background: var(--ink); color: var(--paper); }
     box-shadow: 0 3px 12px rgb(26 65 92 / 8%);
   }
   body:not([data-state="ready"]) #preferences::before { content: none; }
-  #overlay { top: 32%; }
   #departure-message { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -263,6 +280,5 @@ dialog form button:hover { background: var(--ink); color: var(--paper); }
   #touch-controls { bottom: 50px; }
   #touch-controls button { min-height: 46px; width: 54px; font-size: 18px; }
   #touch-controls span { font-size: 12px; }
-  #scoreboard { top: 12%; }
-  #overlay { top: 20%; }
+  #overlay { top: 47%; padding: 16px; }
 }

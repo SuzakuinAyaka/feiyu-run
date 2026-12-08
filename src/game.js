@@ -81,9 +81,9 @@ function updateUI() {
   $('start').disabled = loadState !== 'ready';
   $('start-hint').textContent = t(loadState === 'ready' ? touchLayout.matches ? 'readyTouch' : 'ready' : loadState === 'error' ? 'loadFailed' : 'loading');
   $('scene').setAttribute('aria-label', t(touchLayout.matches ? 'sceneTouch' : 'scene'));
-  $('pause').hidden = state === 'ready' || state === 'over';
-  $('pause').textContent = t(state === 'paused' ? 'resume' : 'pause');
-  $('home').hidden = state === 'ready';
+  $('pause').hidden = state !== 'running';
+  $('pause').textContent = t('pause');
+  $('home').hidden = state !== 'paused' && state !== 'over';
   $('reset-score').hidden = state !== 'ready';
   $('reset-note').textContent = t('resetNote', { score: best });
   $('overlay').hidden = state !== 'paused' && state !== 'over';
@@ -134,7 +134,7 @@ function begin() {
 }
 function pause() {
   if (game.state !== 'running' && game.state !== 'entering') return;
-  clearInput(); game.pause(); updateUI();
+  clearInput(); game.pause(); updateUI(); renderer.draw(game);
 }
 function resume() {
   if (modalOpen()) return;
@@ -180,7 +180,7 @@ document.addEventListener('click', (event) => {
 touchLayout.addEventListener('change', updateUI);
 $('retry-load').addEventListener('click', loadSprite);
 $('continue').addEventListener('click', activate);
-$('pause').addEventListener('click', () => game.state === 'paused' ? resume() : pause());
+$('pause').addEventListener('click', pause);
 $('home').addEventListener('click', () => {
   document.body.classList.remove('hud-arrive');
   clearInput(); hideDeparture(); game.reset(); game.state = 'ready'; updateUI(); $('start').focus({ preventScroll: true });
@@ -335,10 +335,12 @@ window.addEventListener('resize', () => {
   if ($('help-dialog').open) requestAnimationFrame(updateHelpScroll);
   if (renderer) { pause(); renderer.resize(); game.resize(renderer.width); renderer.draw(game); }
 });
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => { if (renderer) renderer.reduced = event.matches; });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => {
+  if (renderer) { renderer.reduced = event.matches; renderer.draw(game); }
+});
 
 function frame(time) {
-  if (renderer && game.state !== 'ready') {
+  if (renderer && (game.state === 'entering' || game.state === 'running')) {
     const dt = lastTime ? (time - lastTime) / 1000 : 0;
     const wasEntering = game.state === 'entering';
     game.update(dt);

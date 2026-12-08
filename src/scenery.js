@@ -25,9 +25,10 @@ export function sceneryLayout(width, height, ground, distance = 0, reduced = fal
   const last = Math.floor((offset + width + 180 - 580) / 1250);
   for (let id = first; id <= last; id++) {
     const worldX = 580 + id * 1250;
-    palms.push({ id, worldX, x: worldX - offset, y: ground + 2, h: Math.min(110, ground * 0.22) * (0.9 + fraction(id + 43) * 0.15) });
+    palms.push({ id, worldX, x: worldX - offset, y: ground - 9, h: Math.min(110, ground * 0.22) * (0.9 + fraction(id + 43) * 0.15) });
   }
-  return { seaTop: ground - 195, quietTop: ground - 120, sandTop: ground + 48, height, beachItems, palms };
+  const seaTop = Math.max(ground * 0.28, Math.min(ground - 195, ground * 0.62));
+  return { seaTop, quietTop: ground - 120, sandTop: ground + 48, height, beachItems, palms };
 }
 
 export function seaVisitor(time, width, ground, reduced = false) {
@@ -107,36 +108,58 @@ function drawSeaSplashes(c, splashes) {
   c.restore();
 }
 
-function palm(c, tree) {
-  c.save(); c.translate(tree.x, tree.y); c.scale(tree.h, tree.h);
-  c.globalAlpha = 0.23; c.lineCap = 'round';
-  // 暖棕树干与分节纹理，和绿色羽状树冠明确区分。
-  c.fillStyle = '#9b7a58';
-  c.beginPath(); c.moveTo(-0.035, 0); c.quadraticCurveTo(-0.015, -0.55, 0.19, -1);
-  c.lineTo(0.25, -1); c.quadraticCurveTo(0.065, -0.55, 0.035, 0); c.closePath(); c.fill();
-  c.strokeStyle = '#795d41'; c.lineWidth = 0.012;
-  for (let i = 1; i < 9; i++) {
-    const t = i / 10, x = 0.22 * t * t;
-    c.beginPath(); c.moveTo(x - 0.023, -t); c.lineTo(x + 0.025, -t + 0.016); c.stroke();
+// 叶片的位置取自主脉的二次曲线；羽片中段最长，两端收尖。
+function palmFrond(c, reach, tip, arch, color) {
+  const mid = reach * 0.51;
+  c.fillStyle = color;
+  c.beginPath(); c.moveTo(0, 0);
+  c.quadraticCurveTo(mid, arch - 0.08, reach, tip);
+  for (let i = 11; i > 0; i--) {
+    const t = i / 12, blend = 2 * (1 - t) * t;
+    const x = blend * mid + t * t * reach, y = blend * arch + t * t * tip;
+    const spread = Math.sin(t * Math.PI) * Math.min(0.19, Math.abs(reach) * 0.3);
+    c.lineTo(x + reach * 0.12, y + spread);
+    c.quadraticCurveTo(x + reach * 0.05, y + spread * 0.68, x, y + spread * 0.26);
   }
-  const fronds = [[-0.58, 0.18], [-0.55, -0.02], [-0.38, -0.23], [-0.12, -0.32], [0.31, -0.25], [0.54, -0.07], [0.61, 0.16]];
-  fronds.forEach(([x, y], i) => {
-    c.fillStyle = i % 2 ? '#73a083' : '#528969'; c.globalAlpha = 0.2;
-    c.beginPath(); c.moveTo(0.22, -1);
-    c.quadraticCurveTo(0.22 + x * 0.48, -1 + y * 0.35 - 0.13, 0.22 + x, -1 + y);
-    c.quadraticCurveTo(0.22 + x * 0.45, -1 + y * 0.3 + 0.03, 0.22, -1); c.fill();
-    c.strokeStyle = '#477d5e'; c.lineWidth = 0.009;
-    c.beginPath(); c.moveTo(0.22, -1); c.quadraticCurveTo(0.22 + x * 0.55, -1 + y * 0.4 - 0.04, 0.22 + x, -1 + y); c.stroke();
-    // 沿叶脉补短羽片，避免树冠仍像几条等粗的弧线。
-    for (let j = 2; j < 7; j++) {
-      const t = j / 8, px = 0.22 + x * t, py = -1 + y * t - Math.sin(t * Math.PI) * 0.05;
-      const length = 0.055 * (1 - t);
-      c.beginPath(); c.moveTo(px - y * length, py + x * length); c.lineTo(px + y * length, py - x * length); c.stroke();
-    }
-  });
-  c.globalAlpha = 0.26; c.fillStyle = '#90704f';
-  for (const [x, y] of [[0.19, -0.96], [0.25, -0.94], [0.22, -0.9]]) {
-    c.beginPath(); c.ellipse(x, y, 0.027, 0.035, 0.2, 0, Math.PI * 2); c.fill();
+  c.closePath(); c.fill();
+  c.strokeStyle = '#899e8c'; c.lineWidth = 0.007;
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(mid, arch, reach, tip); c.stroke();
+}
+
+function palm(c, tree) {
+  c.save(); c.translate(tree.x, tree.y); c.scale(tree.id % 2 ? -tree.h : tree.h, tree.h);
+  c.lineCap = 'round';
+  // 低矮的背光沙坡托住根脚，弯曲的树根在坡缘内逐渐收尖。
+  c.fillStyle = '#d9c5a6';
+  c.beginPath(); c.moveTo(-0.31, 0.025); c.quadraticCurveTo(-0.09, -0.044, 0.04, -0.02);
+  c.quadraticCurveTo(0.14, -0.012, 0.36, 0.033); c.quadraticCurveTo(0.08, 0.053, -0.31, 0.025); c.fill();
+  c.fillStyle = '#ac9a7e';
+  c.beginPath(); c.moveTo(-0.15, 0.014); c.quadraticCurveTo(-0.048, -0.012, -0.04, -0.11);
+  c.quadraticCurveTo(-0.006, -0.59, 0.19, -1); c.lineTo(0.25, -1);
+  c.quadraticCurveTo(0.081, -0.55, 0.045, -0.09); c.quadraticCurveTo(0.044, -0.003, 0.15, 0.025);
+  c.quadraticCurveTo(0.07, 0.018, 0.025, 0.003); c.lineTo(-0.016, 0.025);
+  c.lineTo(-0.035, 0.004); c.closePath(); c.fill();
+  c.fillStyle = '#c1ad8e';
+  c.beginPath(); c.moveTo(-0.09, 0.002); c.quadraticCurveTo(-0.052, -0.017, -0.033, -0.11);
+  c.quadraticCurveTo(-0.002, -0.55, 0.196, -0.98); c.quadraticCurveTo(0.031, -0.53, -0.012, -0.042); c.fill();
+  c.fillStyle = '#e5d1af';
+  c.beginPath(); c.moveTo(-0.23, 0.038); c.quadraticCurveTo(-0.105, -0.005, -0.059, 0.014);
+  c.quadraticCurveTo(0.015, 0.041, 0.091, 0.02); c.lineTo(0.22, 0.041); c.fill();
+  c.strokeStyle = '#a59074'; c.lineWidth = 0.009;
+  for (let i = 1; i < 11; i++) {
+    const t = i / 12, x = 0.032 * t + 0.19 * t * t, half = 0.035 - 0.013 * t;
+    c.beginPath(); c.moveTo(x - half, -t);
+    c.quadraticCurveTo(x, -t + 0.02, x + half, -t + 0.006); c.stroke();
+  }
+  c.translate(0.22, -1);
+  palmFrond(c, -0.34, -0.25, -0.36, '#82998a');
+  palmFrond(c, 0.27, -0.29, -0.37, '#899e8c');
+  palmFrond(c, -0.66, 0.09, -0.35, '#789285');
+  palmFrond(c, 0.69, 0.16, -0.32, '#809688');
+  palmFrond(c, -0.49, 0.32, -0.17, '#718b80');
+  palmFrond(c, 0.45, 0.32, -0.11, '#778e80');
+  for (const [x, y, color] of [[-0.044, 0.035, '#ad9c77'], [0.013, 0.064, '#938c6c'], [0.052, 0.024, '#b8aa81']]) {
+    c.fillStyle = color; c.beginPath(); c.ellipse(x, y, 0.031, 0.041, 0.25, 0, Math.PI * 2); c.fill();
   }
   c.restore();
 }
@@ -177,7 +200,7 @@ export function seaWaves(width, ground, time = 0, reduced = false) {
 }
 
 export function skyFlocks(width, ground, time, seed = 0, reduced = false) {
-  const sky = ground - 195;
+  const sky = Math.max(0, Math.min(ground - 195, ground * 0.62));
   if (reduced || sky < 90) return [];
   const flocks = [];
   let start = 7 + fraction(seed + 101) * 5;
@@ -210,13 +233,113 @@ function drawSkyFlocks(c, width, ground, time, seed, reduced) {
   c.restore();
 }
 
+function wash(c, width, top, bottom, from, to) {
+  const paint = c.createLinearGradient(0, top, 0, bottom);
+  paint.addColorStop(0, from); paint.addColorStop(1, to);
+  c.fillStyle = paint; c.fillRect(0, top, width, bottom - top);
+}
+
+// 岬角和灯塔用同一组局部坐标绘制，随地平线缓慢移动。
+function headland(c, x, horizon, size) {
+  c.save(); c.translate(x, horizon); c.scale(size, size);
+  c.fillStyle = '#aecdc5';
+  c.beginPath(); c.moveTo(-205, 1); c.quadraticCurveTo(-148, -8, -110, -29);
+  c.quadraticCurveTo(-87, -43, -72, -35); c.quadraticCurveTo(-44, -32, -12, -15);
+  c.lineTo(34, 1); c.fill();
+  c.fillStyle = '#92b7aa';
+  c.beginPath(); c.moveTo(-133, 1); c.lineTo(-86, -14); c.lineTo(-66, -14);
+  c.quadraticCurveTo(-20, -42, 7, -39); c.quadraticCurveTo(32, -39, 53, -23);
+  c.lineTo(94, -17); c.lineTo(135, -5); c.lineTo(164, 1); c.fill();
+  c.fillStyle = '#c8c6ad';
+  c.beginPath(); c.moveTo(-118, 1); c.lineTo(-41, -15); c.lineTo(-17, -12);
+  c.lineTo(15, -23); c.lineTo(53, -18); c.lineTo(70, -10); c.lineTo(107, -9);
+  c.lineTo(145, 1); c.fill();
+  c.fillStyle = '#93aaa1';
+  c.beginPath(); c.moveTo(10, -17); c.lineTo(20, -19); c.lineTo(16, -5);
+  c.lineTo(54, -9); c.lineTo(48, 0); c.lineTo(-20, 0); c.fill();
+  // 灯塔旁的小屋、坡上的灌木与背光岩面，留在低对比度的远景里。
+  c.fillStyle = '#7fa69b';
+  for (let i = 0; i < 9; i++) {
+    const bx = -71 + i * 6, by = -14 - i * 1.8;
+    c.beginPath(); c.ellipse(bx, by, 4 + fraction(i) * 4, 3 + fraction(i + 9) * 2, -0.1, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = '#eadbc1'; c.fillRect(14, -42, 15, 7);
+  c.fillStyle = '#bb937b'; c.beginPath(); c.moveTo(12, -42); c.lineTo(16, -47); c.lineTo(26, -47); c.lineTo(31, -42); c.fill();
+  c.fillStyle = '#fff4d8';
+  c.beginPath(); c.moveTo(-2, -38); c.lineTo(1, -68); c.lineTo(8, -68); c.lineTo(11, -38); c.fill();
+  c.fillStyle = '#c98b72'; c.fillRect(0, -57, 9, 6);
+  c.fillStyle = '#658985'; c.fillRect(-1, -69, 11, 2); c.fillRect(1, -75, 7, 6);
+  c.fillStyle = '#f9e7b3'; c.fillRect(3, -74, 3, 4);
+  c.fillStyle = '#b87760'; c.beginPath(); c.moveTo(-2, -75); c.lineTo(4, -80); c.lineTo(11, -75); c.fill();
+  c.restore();
+}
+
+function sailboat(c, x, y, size) {
+  c.save(); c.translate(x, y); c.scale(size, size);
+  c.fillStyle = 'rgba(77,143,150,.38)'; c.beginPath(); c.ellipse(0, 3, 16, 1.5, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#f9edce'; c.beginPath(); c.moveTo(1, -29); c.lineTo(1, -5); c.lineTo(-13, -4); c.fill();
+  c.fillStyle = '#d3a88b'; c.beginPath(); c.moveTo(4, -22); c.quadraticCurveTo(13, -14, 14, -6); c.lineTo(4, -5); c.fill();
+  c.fillStyle = '#7b9793'; c.fillRect(2, -30, 1, 29);
+  c.beginPath(); c.moveTo(-15, -2); c.lineTo(16, -3); c.lineTo(10, 1); c.lineTo(-10, 1); c.fill(); c.restore();
+}
+
+// 从浅水、浪尖到湿沙共用一条潮线；低振幅让角色脚下的平直跑道始终可辨。
+function drawShore(c, width, ground, depth, drift) {
+  const baseline = ground - Math.min(37, depth * 0.19);
+  const bands = [
+    [-16, '#b4e2d5'], [-12, '#ddf4e8'], [-9, '#a5d8cc'],
+    [0, '#fcf9e9'], [4, '#e4ccab'], [13, '#eddbb9'],
+  ];
+  for (const [offset, color] of bands) {
+    c.fillStyle = color; c.beginPath(); c.moveTo(-16, ground + 1);
+    for (let x = -16; x <= width + 16; x += 16) {
+      const phase = x + drift + offset * 2;
+      c.lineTo(x, baseline + offset + 4 * Math.sin(phase / 66) + 2 * Math.sin(phase / 23));
+    }
+    c.lineTo(width + 16, ground + 1); c.closePath(); c.fill();
+  }
+}
+
 export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0) {
   const layout = sceneryLayout(width, height, ground, distance, reduced, seed);
-  c.fillStyle = '#f1dba4'; c.globalAlpha = 0.65;
-  c.beginPath(); c.arc(width * 0.22, Math.max(38, layout.seaTop * 0.38), 27, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+  const horizon = layout.seaTop, depth = ground - horizon;
+  const drift = reduced ? 0 : distance;
+  wash(c, width, 0, horizon, '#a1d5e5', '#f9efcf');
+  const sunX = width * 0.27, sunY = horizon * 0.48, radius = Math.min(35, horizon * 0.19);
+  c.fillStyle = '#f1dba4'; c.globalAlpha = 0.38;
+  c.beginPath(); c.arc(sunX, sunY, radius * 1.28, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = '#fff4c8'; c.beginPath(); c.arc(sunX, sunY, radius, 0, Math.PI * 2); c.fill();
   drawSkyFlocks(c, width, ground, time, seed, reduced);
-  c.fillStyle = '#c5e3ed'; c.fillRect(0, layout.seaTop, width, ground - layout.seaTop);
-  c.fillStyle = '#d5ebf2'; c.fillRect(0, layout.seaTop, width, 4);
+  const period = Math.max(920, width * 1.45);
+  const capeX = width * 0.76 - (drift * 0.018 % period);
+  const capeSize = Math.min(1.2, horizon / 120, width / 680);
+  headland(c, capeX, horizon, capeSize);
+  if (capeX + period - 210 * capeSize < width) headland(c, capeX + period, horizon, capeSize);
+  wash(c, width, horizon, ground, '#74b8c4', '#c4e9d8');
+  c.fillStyle = '#dfefe0'; c.fillRect(0, horizon, width, 1.4);
+  // 横向高光在远处密、近处疏，日光下的水面保留一条暖色倒影。
+  for (let row = 0; row < 10; row++) {
+    const t = (row + 0.5) / 10;
+    const y = horizon + depth * (0.02 + t * t * 0.69);
+    const spacing = 65 + t * 115;
+    const scroll = drift * (0.01 + t * 0.018) + row * 83;
+    c.beginPath();
+    for (let cell = Math.floor(scroll / spacing) - 1; cell <= Math.ceil((width + scroll) / spacing); cell++) {
+      const variety = fraction(row * 19 + cell);
+      const x = cell * spacing - scroll + variety * spacing * 0.47;
+      const level = y + (variety - 0.5) * t * 15, length = (0.08 + variety * 0.36) * spacing;
+      c.moveTo(x, level); c.quadraticCurveTo(x + length * 0.38, level - t * 2.6, x + length, level);
+      c.quadraticCurveTo(x + length * 0.48, level + t * 1.4, x, level);
+    }
+    c.fillStyle = row % 3 ? 'rgba(242,255,233,.58)' : 'rgba(62,152,163,.26)'; c.fill();
+    const glint = 5 + t * 21;
+    const x = sunX + Math.sin(row * 13 + drift * 0.0006) * (6 + t * 34);
+    c.fillStyle = '#f6efc6'; c.fillRect(x - glint, y + 2, glint * 2, 1.2);
+  }
+  const boatSpan = width + 50;
+  const boatX = ((width * 0.48 + 25 - drift * 0.025) % boatSpan + boatSpan) % boatSpan - 25;
+  sailboat(c, boatX, horizon + depth * 0.13, Math.min(1, depth / 210));
+  drawShore(c, width, ground, depth, drift * 0.09);
   c.save();
   // 海洋动物和波纹不进入跑道上方 120 单位；椰树在障碍物下方的背景层单独绘制。
   c.beginPath(); c.rect(0, layout.seaTop - 30, width, ground - 128 - (layout.seaTop - 30)); c.clip();
@@ -240,8 +363,20 @@ export function drawSea(c, width, height, ground, distance, time, reduced, seed 
 }
 
 export function drawSand(c, layout, width, distance, reduced) {
+  const ground = layout.sandTop - 48;
+  wash(c, width, ground, layout.height, '#eddbb9', '#fcf1d8');
   c.save(); c.beginPath(); c.rect(0, layout.sandTop, width, Math.max(0, layout.height - layout.sandTop)); c.clip();
   const drift = reduced ? 0 : distance * 0.035;
+  // 低对比度风纹散落在前景沙面，人物脚边留白，落地点由接触阴影标出。
+  const stride = 230, offset = reduced ? 0 : distance * 0.24;
+  c.fillStyle = '#dfcba7';
+  for (let i = Math.floor(offset / stride) - 1; i <= Math.ceil((offset + width) / stride); i++) {
+    const variety = fraction(i + 9), x = i * stride - offset + variety * 68;
+    const y = layout.sandTop + (layout.height - layout.sandTop) * (0.09 + variety * 0.62);
+    const length = 19 + variety * 23;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + length * 0.5, y - 3, x + length, y + 1);
+    c.quadraticCurveTo(x + length * 0.45, y - 1, x, y); c.fill();
+  }
   for (const item of layout.beachItems) {
     const x = ((item.x - drift) % (width + 30) + width + 30) % (width + 30) - 15;
     c.save(); c.translate(x, item.y); c.rotate(item.tilt); c.scale(item.radius, item.radius);

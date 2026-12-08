@@ -29,13 +29,14 @@
     <div id="playfield" hidden>
       <canvas id="scene" tabindex="0" data-i18n-aria-label="scene" aria-label="跑酷画面。空格或上方向键跳跃，按住跳得更高；下方向键下蹲；P 或 Escape 暂停。"></canvas>
       <div id="scoreboard" data-i18n-aria-label="scores" aria-label="分数">
-        <span><span class="score-label">HI</span> <span id="best">00000</span></span>
-        <span id="score">00000</span>
+        <div><span class="score-label" data-i18n="runScore">本局</span><strong id="score">00000</strong></div>
+        <div><span class="score-label" data-i18n="bestScore">最高分</span><span id="best">00000</span></div>
       </div>
       <div id="overlay" hidden>
         <h2 id="overlay-title">休息一下</h2>
         <p id="overlay-note">海岸线会在这里等你。</p>
         <button id="continue" type="button">继续跑</button>
+        <button id="home" data-i18n="home" type="button" hidden>返回入口</button>
       </div>
       <div id="touch-controls" data-i18n-aria-label="touch" aria-label="触屏操作">
         <button id="duck" type="button" data-i18n-aria-label="duckLabel" aria-label="按住下蹲">↓<span data-i18n="duck">下蹲</span></button>
@@ -58,19 +59,21 @@
     </nav>
     <nav id="utilities" data-i18n-aria-label="settings" aria-label="游戏设置">
       <button id="pause" type="button" hidden>暂停</button>
-      <button id="home" data-i18n="home" type="button" hidden>返回入口</button>
-      <button id="sound" type="button" aria-pressed="false">音效 OFF</button>
-      <button id="help" data-i18n="help" type="button">操作说明</button>
-      <button id="reset-score" data-i18n="resetScore" type="button">清空最高分</button>
+      <button id="help" data-i18n="settings" aria-haspopup="dialog" type="button">游戏设置</button>
     </nav>
     <p id="status" class="sr-only" role="status" aria-live="polite"></p>
     <noscript><p class="no-script" data-i18n="noScript">大肥鱼快跑需要 JavaScript，请在浏览器中启用后刷新。</p></noscript>
   </main>
 
   <dialog id="help-dialog" aria-labelledby="help-title">
-    <h2 id="help-title" data-i18n="title">大肥鱼快跑</h2>
+    <h2 id="help-title" data-i18n="settings">游戏设置</h2>
     <div class="help-reading">
     <div id="help-scroll" tabindex="0" role="region" aria-labelledby="help-title">
+    <div class="settings-actions">
+      <button id="sound" type="button" aria-pressed="false">音效 OFF</button>
+      <button id="reset-score" data-i18n="resetScore" aria-haspopup="dialog" type="button">清空最高分</button>
+    </div>
+    <h3 data-i18n="help">操作说明</h3>
     <p data-i18n="howTo">沿着海岸线，跳过礁石和漂流木，下蹲躲过海鸥。跑得越远，速度越快。</p>
     <div class="help-columns">
     <section aria-labelledby="desktop-controls-title">
@@ -94,7 +97,7 @@
       <dl>
         <div><dt data-i18n="jump">跳跃</dt><dd data-i18n="mobileJumpHelp">点击右半区或跳跃小按钮，按住跳得更高</dd></div>
         <div><dt data-i18n="duck">下蹲</dt><dd data-i18n="mobileDuckHelp">按住左半区或下蹲小按钮，松开恢复</dd></div>
-        <div><dt data-i18n="pause">暂停</dt><dd data-i18n="mobilePauseHelp">点击底部暂停 / 继续；离开页面自动暂停</dd></div>
+        <div><dt data-i18n="pause">暂停</dt><dd data-i18n="mobilePauseHelp">点底部「暂停」，再点「继续跑」恢复；离开页面自动暂停</dd></div>
         <div><dt data-i18n="restart">重开</dt><dd data-i18n="mobileRestartHelp">结束后点击「再跑一次」</dd></div>
       </dl>
       <p class="help-detail" data-i18n="mobileSettingsHelp">底部设置栏不触发跳跃或下蹲。</p>

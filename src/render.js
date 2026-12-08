@@ -87,39 +87,39 @@ export class Renderer {
 
   cloud(x, y, size) {
     const c = this.c;
+    c.save(); c.translate(x, y); c.scale(size, size);
     c.fillStyle = '#fff';
-    c.beginPath();
-    c.ellipse(x, y, size, size * 0.21, 0, 0, Math.PI * 2);
-    c.ellipse(x - size * 0.25, y - size * 0.15, size * 0.4, size * 0.3, 0, 0, Math.PI * 2);
-    c.ellipse(x + size * 0.25, y - size * 0.2, size * 0.35, size * 0.36, 0, 0, Math.PI * 2);
-    c.fill();
+    c.globalAlpha = 0.82;
+    c.beginPath(); c.moveTo(-1.4, 0.13); c.quadraticCurveTo(-1.29, 0.01, -0.95, 0);
+    c.quadraticCurveTo(-0.93, -0.22, -0.64, -0.19); c.bezierCurveTo(-0.5, -0.65, 0.02, -0.63, 0.15, -0.25);
+    c.quadraticCurveTo(0.48, -0.41, 0.67, -0.09); c.quadraticCurveTo(1.03, -0.1, 1.2, 0.09);
+    c.quadraticCurveTo(0.4, 0.19, -1.4, 0.13); c.fill();
+    c.fillStyle = '#cbe1da'; c.globalAlpha = 0.5;
+    c.beginPath(); c.moveTo(-1.19, 0.12); c.quadraticCurveTo(-0.91, 0.04, -0.52, 0.07);
+    c.quadraticCurveTo(-0.22, -0.05, 0.24, 0.05); c.lineTo(0.89, 0.13); c.fill();
+    c.restore();
   }
 
   draw(game) {
     const c = this.c, w = this.width, h = this.height, ground = this.ground;
     // 入场跑动只用于绘制，接续到正式跑酷；不计入得分或推进障碍生成时间。
     const distance = game.distance + (game.entranceElapsed || 0) * 330;
-    c.clearRect(0, 0, w, h);
-    c.fillStyle = '#eaf5fa'; c.fillRect(0, 0, w, h);
     // 远景太阳先绘制，随后云层覆盖它的重叠部分。
     const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed);
     const drift = this.reduced ? 0 : distance * 0.045;
-    [0.31, 0.65, 0.94].forEach((f, i) => {
-      const x = ((w * f - drift * (0.7 + i * 0.2)) % (w + 180) + w + 180) % (w + 180) - 60;
-      this.cloud(x, ground - 270 - (i % 2) * 55, 38 + i * 7);
+    [0.22, 0.61, 0.91].forEach((f, i) => {
+      const span = w + 260;
+      const x = ((w * f + 125 - drift * (0.7 + i * 0.2)) % span + span) % span - 125;
+      this.cloud(x, scenery.seaTop * [0.64, 0.28, 0.46][i], Math.min(42 + i * 9, scenery.seaTop * 0.24));
     });
-    // 先画完整椰树，随后绘制沙地、障碍与角色；重叠时由前景遮挡，不隐藏整棵树。
+    // 椰树扎根在跑道后方的干沙上，角色和障碍最后绘制。
     drawPalms(c, scenery);
-    c.fillStyle = '#f2eada'; c.fillRect(0, ground, w, h - ground);
     drawSand(c, scenery, w, distance, this.reduced);
-    c.fillStyle = '#8caaad'; c.fillRect(0, ground, w, 2);
-    c.fillStyle = '#c7bfae';
-    for (let i = 0; i < Math.ceil(w / 40) + 2; i++) {
-      const x = ((i * 47 - distance) % (w + 70) + w + 70) % (w + 70);
-      c.fillRect(x, ground + 9 + (i % 3) * 7, i % 2 ? 5 : 10, 2);
-    }
     for (const obstacle of game.obstacles) this.obstacle(obstacle, ground, game.time);
     const p = game.player;
+    const shadow = Math.max(0.35, 1 + p.y / 160);
+    c.fillStyle = 'rgba(101, 88, 67, 0.19)';
+    c.beginPath(); c.ellipse(101, ground + 2, 28 * shadow, 3 * shadow, 0, 0, Math.PI * 2); c.fill();
     const index = game.state === 'over' ? 5 : p.y < 0 ? 3 : p.ducking ? 4 : -1;
     const pose = runPose(distance, this.reduced);
     const frame = index >= 0 ? frames[index] : runFrames[pose.frame];
@@ -135,6 +135,10 @@ export class Renderer {
 
   obstacle(o, ground, time) {
     const c = this.c, x = o.x, y = ground + o.y;
+    if (o.kind !== 'gull') {
+      c.fillStyle = 'rgba(101, 88, 67, 0.2)';
+      c.beginPath(); c.ellipse(x + o.w / 2, ground + 1, o.w * 0.56, 2.6, 0, 0, Math.PI * 2); c.fill();
+    }
     c.save(); c.translate(x, y);
     if (o.kind === 'rock') {
       c.fillStyle = '#65889b';
