@@ -46,12 +46,11 @@ body.arriving #entrance {
   opacity: calc(1 - var(--arrival-progress, 0)); pointer-events: none;
 }
 body.arriving #scoreboard, body.arriving #utilities, body.arriving #preferences { visibility: hidden; pointer-events: none; }
-body.arriving #touch-controls { z-index: 2; }
 body.hud-arrive #scoreboard, body.hud-arrive #utilities, body.hud-arrive #preferences,
 body.hud-arrive #touch-controls { animation: hud-rise 500ms ease-out backwards; }
 @keyframes hud-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 #departure-message {
-  position: fixed; top: 13svh; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 2; top: 13svh; left: 50%; transform: translateX(-50%);
   margin: 0; max-width: calc(100% - 48px); width: max-content; text-align: center;
   color: var(--ink); font-size: 24px; font-weight: 600; line-height: 1.5; letter-spacing: 0.02em;
   text-shadow: 0 1px 12px rgb(255 250 236 / 82%), 0 0 2px rgb(255 253 248 / 90%);
@@ -78,8 +77,8 @@ button:active { opacity: 0.85; }
 #start-hint { font-size: 24px; line-height: 1.5; margin: 24px 0 0; }
 #load-error { max-width: 440px; font-size: 16px; line-height: 1.6; }
 #retry-load { padding: 10px 16px; background: var(--retry-bg); }
-#playfield { position: fixed; inset: 0; }
-#scene { display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -5px; }
+/* 扁平视口层叠栈：#scene(0) < 溶解入口(1) < HUD/触控/导航(2) < 暂停与结束卡片(3)，避免容器封闭层叠。 */
+#scene { position: fixed; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -5px; }
 #scene:focus-visible { outline: 2px solid #8ec1d4; outline-offset: -2px; }
 body[data-state="over"] #scene { animation: collision-shake 240ms ease-out; }
 @keyframes collision-shake {
@@ -91,7 +90,7 @@ body[data-state="over"] #scene { animation: collision-shake 240ms ease-out; }
 }
 /* 轻巧奶油纸签式记分板：托住数字而不抢海岸画面。 */
 #scoreboard {
-  position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(22px, env(safe-area-inset-left));
+  position: fixed; z-index: 2; top: max(18px, env(safe-area-inset-top)); left: max(22px, env(safe-area-inset-left));
   display: flex; align-items: center; gap: 16px; pointer-events: none;
   padding: 9px 16px; border-radius: var(--radius-card);
   border: 1px solid var(--card-border);
@@ -124,7 +123,7 @@ body[data-state="over"] #score.new-record { animation: none; }
 
 /* 暂停与结束明信片卡片。 */
 #overlay {
-  position: absolute; z-index: 3; top: 45%; left: 50%; transform: translate(-50%, -50%);
+  position: fixed; z-index: 3; top: 45%; left: 50%; transform: translate(-50%, -50%);
   width: min(calc(100% - 36px), 360px); text-align: center;
   padding: 28px 26px 24px; border-radius: var(--radius-panel);
 }
@@ -190,7 +189,7 @@ body:not([data-state="ready"]) #preferences button:hover { background: var(--car
 
 /* 触屏跳/蹲按钮：柔和奶油实体键帽感，与底部工具栏拉开呼吸间距。 */
 #touch-controls {
-  position: absolute; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+  position: fixed; z-index: 2; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
   left: 22px; right: 22px; display: none; justify-content: space-between; pointer-events: none;
 }
 #touch-controls button {

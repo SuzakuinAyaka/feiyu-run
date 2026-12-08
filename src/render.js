@@ -280,32 +280,34 @@ export class Renderer {
       c.fillStyle = 'rgba(114, 92, 60, 0.13)';
       c.beginPath(); c.ellipse(x + 27, ground + 2.2, 17.5 - flap * 2.2, 2.7, 0, 0, Math.PI * 2); c.fill();
     } else {
-      // 地面障碍顺光双层接触阴影（左上受光、右下拖影）。
+      // 地面障碍顺光双层贴地阴影（左上受光、右下拖影），内层紧咬物体底缘杜绝悬空感。
       const cx = x + o.w * 0.5;
-      c.fillStyle = 'rgba(114, 92, 60, 0.22)';
-      c.beginPath(); c.ellipse(cx + 4.5, ground + 2.2, o.w * 0.56, 4.6, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgba(78, 62, 41, 0.28)';
-      c.beginPath(); c.ellipse(cx + 1.5, ground + 1.4, o.w * 0.45, 2.6, 0, 0, Math.PI * 2); c.fill();
+      const isLog = o.kind === 'log';
+      c.fillStyle = 'rgba(116, 90, 56, 0.24)';
+      c.beginPath(); c.ellipse(cx + 4.8, ground + (isLog ? 1.4 : 1.7), o.w * 0.54, isLog ? 4.0 : 4.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(76, 56, 32, 0.36)';
+      c.beginPath(); c.ellipse(cx + 1.4, ground + (isLog ? 0.2 : 0.6), o.w * 0.48, isLog ? 2.6 : 2.5, 0, 0, Math.PI * 2); c.fill();
     }
     c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
     if (o.kind === 'rock') {
-      // 海边多面体礁石：左上受光、右下背光，配极细柔和勾边与左下小伴生岩。
+      // 海边多面体礁石：左上受光、右下背光，岩脚稳稳落入沙面并配左下小伴生岩。
       c.fillStyle = '#5a7e91';
       c.beginPath();
-      c.moveTo(2, 48.5); c.lineTo(4.5, 23); c.lineTo(13, 8.5); c.lineTo(20.5, 1.5);
-      c.lineTo(31.5, 9.5); c.lineTo(39, 25); c.lineTo(41.5, 48.5); c.closePath();
+      c.moveTo(2, 49.4); c.lineTo(4.5, 23); c.lineTo(13, 8.5); c.lineTo(20.5, 1.5);
+      c.lineTo(31.5, 9.5); c.lineTo(39, 25); c.lineTo(41.5, 49.4);
+      c.quadraticCurveTo(22, 50.1, 2, 49.4); c.closePath();
       c.fill();
       // 右下背光深面。
       c.fillStyle = '#416274';
       c.beginPath();
-      c.moveTo(20.5, 1.5); c.lineTo(31.5, 9.5); c.lineTo(39, 25); c.lineTo(41.5, 48.5);
-      c.lineTo(23.5, 48.5); c.lineTo(25, 28); c.lineTo(20.5, 16); c.closePath();
+      c.moveTo(20.5, 1.5); c.lineTo(31.5, 9.5); c.lineTo(39, 25); c.lineTo(41.5, 49.4);
+      c.lineTo(23.5, 49.7); c.lineTo(25, 28); c.lineTo(20.5, 16); c.closePath();
       c.fill();
       // 左上受光切面与顶棱亮面。
       c.fillStyle = '#8db0c0';
       c.beginPath();
-      c.moveTo(2, 48.5); c.lineTo(4.5, 23); c.lineTo(13, 8.5); c.lineTo(20.5, 1.5);
-      c.lineTo(20.5, 16); c.lineTo(15, 29); c.lineTo(17, 48.5); c.closePath();
+      c.moveTo(2, 49.4); c.lineTo(4.5, 23); c.lineTo(13, 8.5); c.lineTo(20.5, 1.5);
+      c.lineTo(20.5, 16); c.lineTo(15, 29); c.lineTo(17, 49.6); c.closePath();
       c.fill();
       c.fillStyle = '#b4cdd7';
       c.beginPath();
@@ -320,122 +322,131 @@ export class Renderer {
       // 主岩极细柔和勾边。
       c.strokeStyle = '#365262'; c.lineWidth = 1.35;
       c.beginPath();
-      c.moveTo(2, 48.5); c.lineTo(4.5, 23); c.lineTo(13, 8.5); c.lineTo(20.5, 1.5);
-      c.lineTo(31.5, 9.5); c.lineTo(39, 25); c.lineTo(41.5, 48.5); c.closePath();
+      c.moveTo(2, 49.4); c.lineTo(4.5, 23); c.lineTo(13, 8.5); c.lineTo(20.5, 1.5);
+      c.lineTo(31.5, 9.5); c.lineTo(39, 25); c.lineTo(41.5, 49.4);
+      c.quadraticCurveTo(22, 50.1, 2, 49.4); c.closePath();
       c.stroke();
       // 左下伴生小礁石。
       c.fillStyle = '#688c9e';
       c.beginPath();
-      c.moveTo(-1, 48.5); c.lineTo(1.5, 38.5); c.lineTo(7, 35.5); c.lineTo(12.5, 41); c.lineTo(13.5, 48.5); c.closePath();
+      c.moveTo(-1, 49.3); c.lineTo(1.5, 38.8); c.lineTo(7, 35.8); c.lineTo(12.5, 41.2); c.lineTo(13.5, 49.5);
+      c.quadraticCurveTo(6.2, 49.9, -1, 49.3); c.closePath();
       c.fill();
       c.fillStyle = '#9bbbc9';
       c.beginPath();
-      c.moveTo(-1, 48.5); c.lineTo(1.5, 38.5); c.lineTo(7, 35.5); c.lineTo(6.5, 48.5); c.closePath();
+      c.moveTo(-1, 49.3); c.lineTo(1.5, 38.8); c.lineTo(7, 35.8); c.lineTo(6.5, 49.6); c.closePath();
       c.fill();
       c.strokeStyle = '#365262'; c.lineWidth = 1.25;
       c.beginPath();
-      c.moveTo(-1, 48.5); c.lineTo(1.5, 38.5); c.lineTo(7, 35.5); c.lineTo(12.5, 41); c.lineTo(13.5, 48.5); c.closePath();
+      c.moveTo(-1, 49.3); c.lineTo(1.5, 38.8); c.lineTo(7, 35.8); c.lineTo(12.5, 41.2); c.lineTo(13.5, 49.5);
+      c.quadraticCurveTo(6.2, 49.9, -1, 49.3); c.closePath();
       c.stroke();
-      // 底部微微隆起的沙堆轻轻包住岩脚，同步新蜜金干沙色以消解贴纸感。
-      c.fillStyle = '#f2deba';
+      // 紧贴岩底的压沙闭塞暗缝 + 仅在左右脚角融于光影的轻柔聚沙，绝不切断接触阴影。
+      c.strokeStyle = 'rgba(66, 48, 28, 0.44)'; c.lineWidth = 1.8;
       c.beginPath();
-      c.moveTo(-3.5, 50.5); c.quadraticCurveTo(5, 46.2, 15.5, 48.6);
-      c.quadraticCurveTo(26, 46.4, 36.5, 48.4); c.quadraticCurveTo(42, 47.4, 44.5, 50.6);
-      c.quadraticCurveTo(22, 52.2, -3.5, 50.5); c.fill();
-      c.strokeStyle = 'rgba(164, 128, 80, 0.36)'; c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(-1, 49.5); c.quadraticCurveTo(11, 47.5, 22, 49); c.quadraticCurveTo(33, 47.5, 42.5, 49.6);
+      c.moveTo(-0.5, 49.6); c.quadraticCurveTo(20.5, 50.5, 41.4, 49.6);
       c.stroke();
+      c.fillStyle = '#ebd3a6';
+      c.beginPath();
+      c.moveTo(-3.4, 50.4); c.quadraticCurveTo(0.8, 48.0, 7.2, 49.7);
+      c.quadraticCurveTo(2.2, 50.7, -3.4, 50.4); c.fill();
+      c.fillStyle = '#cfa977';
+      c.beginPath();
+      c.moveTo(35.2, 49.8); c.quadraticCurveTo(40.6, 48.1, 44.2, 50.4);
+      c.quadraticCurveTo(40.0, 51.0, 35.2, 49.8); c.fill();
     } else if (o.kind === 'log') {
       // 顶部自然小断枝（完全位于碰撞盒顶部范围之内）。
       c.fillStyle = '#8b654d';
       c.beginPath();
-      c.moveTo(19, 7.5); c.lineTo(22.5, 2.2); c.lineTo(27.5, 3.2); c.lineTo(26, 7.5); c.closePath();
+      c.moveTo(19, 8.2); c.lineTo(22.5, 3.0); c.lineTo(27.5, 4.0); c.lineTo(26, 8.2); c.closePath();
       c.fill();
       c.fillStyle = '#e0bc8f';
-      c.beginPath(); c.ellipse(25, 2.7, 2.7, 1.2, 0.2, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(25, 3.5, 2.7, 1.2, 0.2, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#533b2d'; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(19, 7.5); c.lineTo(22.5, 2.2); c.lineTo(27.5, 3.2); c.lineTo(26, 7.5); c.stroke();
+      c.beginPath(); c.moveTo(19, 8.2); c.lineTo(22.5, 3.0); c.lineTo(27.5, 4.0); c.lineTo(26, 8.2); c.stroke();
 
-      // 圆柱木身：严格在右侧截面中心 x=55.5 收口，截面右端完整落在 x=64（<=66）绝不截断。
+      // 圆柱木身：底缘扎实落至 y=34.5 紧贴沙滩，右侧截面完整落在 x=64（<=66）绝不截断。
       c.fillStyle = '#9c745a';
       c.beginPath();
-      c.moveTo(55.5, 6);
-      c.lineTo(10.5, 6);
-      c.bezierCurveTo(3.2, 6, 1.5, 12.2, 1.5, 19.5);
-      c.bezierCurveTo(1.5, 26.8, 3.2, 33.2, 10.5, 33.2);
-      c.lineTo(55.5, 33.2);
+      c.moveTo(55.5, 6.8);
+      c.lineTo(10.5, 6.8);
+      c.bezierCurveTo(3.2, 6.8, 1.5, 13.0, 1.5, 20.6);
+      c.bezierCurveTo(1.5, 28.2, 3.2, 34.5, 10.5, 34.5);
+      c.lineTo(55.5, 34.5);
       c.closePath();
       c.fill();
 
       // 顶部受光浅木皮与底部背光深木皮。
       c.fillStyle = '#be987b';
       c.beginPath();
-      c.moveTo(55.5, 6);
-      c.lineTo(10.5, 6);
-      c.bezierCurveTo(4.8, 6, 3, 9.6, 2.4, 13.4);
-      c.quadraticCurveTo(28, 12.4, 52, 13.6);
-      c.lineTo(55.5, 6);
+      c.moveTo(55.5, 6.8);
+      c.lineTo(10.5, 6.8);
+      c.bezierCurveTo(4.8, 6.8, 3, 10.4, 2.4, 14.3);
+      c.quadraticCurveTo(28, 13.3, 52, 14.5);
+      c.lineTo(55.5, 6.8);
       c.closePath();
       c.fill();
 
       c.fillStyle = '#7a5945';
       c.beginPath();
-      c.moveTo(55.5, 33.2);
-      c.lineTo(10.5, 33.2);
-      c.bezierCurveTo(4.8, 33.2, 3, 29.5, 2.4, 25.8);
-      c.quadraticCurveTo(28, 26.6, 52, 25.4);
-      c.lineTo(55.5, 33.2);
+      c.moveTo(55.5, 34.5);
+      c.lineTo(10.5, 34.5);
+      c.bezierCurveTo(4.8, 34.5, 3, 30.7, 2.4, 26.9);
+      c.quadraticCurveTo(28, 27.7, 52, 26.5);
+      c.lineTo(55.5, 34.5);
       c.closePath();
       c.fill();
 
       // 树皮纹路与小木节疤痕。
       c.strokeStyle = '#624535'; c.lineWidth = 1.4;
       c.beginPath();
-      c.moveTo(8, 13.2); c.quadraticCurveTo(21, 11.4, 34, 13.5); c.quadraticCurveTo(41, 14.5, 46, 13.4);
-      c.moveTo(6.5, 23.6); c.quadraticCurveTo(17, 25.2, 28, 23.2); c.quadraticCurveTo(36, 21.8, 44.5, 23.8);
-      c.moveTo(14, 28.8); c.quadraticCurveTo(26, 29.8, 39, 28.4);
+      c.moveTo(8, 14.1); c.quadraticCurveTo(21, 12.3, 34, 14.4); c.quadraticCurveTo(41, 15.4, 46, 14.3);
+      c.moveTo(6.5, 24.7); c.quadraticCurveTo(17, 26.3, 28, 24.3); c.quadraticCurveTo(36, 22.9, 44.5, 24.9);
+      c.moveTo(14, 29.9); c.quadraticCurveTo(26, 30.9, 39, 29.5);
       c.stroke();
       c.fillStyle = '#6c4d3b';
-      c.beginPath(); c.ellipse(26, 18.6, 4.4, 2.3, -0.06, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(26, 19.6, 4.4, 2.3, -0.06, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#b48d6f'; c.lineWidth = 0.9;
-      c.beginPath(); c.ellipse(26, 18.6, 2.3, 1.1, -0.06, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(26, 19.6, 2.3, 1.1, -0.06, 0, Math.PI * 2); c.stroke();
 
       // 木身极细柔和勾边。
       c.strokeStyle = '#533b2d'; c.lineWidth = 1.35;
       c.beginPath();
-      c.moveTo(55.5, 6); c.lineTo(10.5, 6);
-      c.bezierCurveTo(3.2, 6, 1.5, 12.2, 1.5, 19.5);
-      c.bezierCurveTo(1.5, 26.8, 3.2, 33.2, 10.5, 33.2);
-      c.lineTo(55.5, 33.2);
+      c.moveTo(55.5, 6.8); c.lineTo(10.5, 6.8);
+      c.bezierCurveTo(3.2, 6.8, 1.5, 13.0, 1.5, 20.6);
+      c.bezierCurveTo(1.5, 28.2, 3.2, 34.5, 10.5, 34.5);
+      c.lineTo(55.5, 34.5);
       c.stroke();
 
-      // 右侧完整露出的年轮断面（中心 x=55.5，最右端 x=64.0）。
+      // 右侧完整露出的年轮断面（中心 x=55.5，底缘紧接 y=34.5）。
       c.fillStyle = '#73533f';
-      c.beginPath(); c.ellipse(55.5, 19.6, 8.5, 13.7, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(55.5, 20.65, 8.5, 13.85, 0, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#e2bf92';
-      c.beginPath(); c.ellipse(55.5, 19.6, 7.1, 11.9, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(55.5, 20.65, 7.1, 12.0, 0, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#eed5b0';
-      c.beginPath(); c.ellipse(55.2, 19.3, 4.6, 7.9, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(55.2, 20.35, 4.6, 8.0, 0, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#b38a5f'; c.lineWidth = 1.05;
-      c.beginPath(); c.ellipse(55.3, 19.5, 5.4, 9.2, 0, 0.3, Math.PI * 1.85); c.stroke();
-      c.beginPath(); c.ellipse(55.2, 19.4, 2.6, 4.5, 0, -0.5, Math.PI * 1.45); c.stroke();
+      c.beginPath(); c.ellipse(55.3, 20.55, 5.4, 9.3, 0, 0.3, Math.PI * 1.85); c.stroke();
+      c.beginPath(); c.ellipse(55.2, 20.45, 2.6, 4.5, 0, -0.5, Math.PI * 1.45); c.stroke();
       // 中心细干裂纹。
       c.strokeStyle = '#7c5942'; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(55.2, 19.5); c.lineTo(58.4, 26.2); c.stroke();
+      c.beginPath(); c.moveTo(55.2, 20.55); c.lineTo(58.4, 27.2); c.stroke();
       c.strokeStyle = '#533b2d'; c.lineWidth = 1.35;
-      c.beginPath(); c.ellipse(55.5, 19.6, 8.5, 13.7, 0, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(55.5, 20.65, 8.5, 13.85, 0, 0, Math.PI * 2); c.stroke();
 
-      // 底部微微隆起的沙埂包住漂流木底缘，与新浅蜜干沙自然衔接呈现搁浅嵌沙感。
-      c.fillStyle = '#f2deba';
+      // 紧贴木底的压沙闭塞暗缝 + 仅在两端圆角融于光影的轻柔聚沙，消除亮缝悬空感。
+      c.strokeStyle = 'rgba(66, 47, 27, 0.48)'; c.lineWidth = 2.0;
       c.beginPath();
-      c.moveTo(2, 35.5); c.quadraticCurveTo(14, 31.8, 28, 33.8);
-      c.quadraticCurveTo(43, 31.9, 55, 33.8); c.quadraticCurveTo(60, 32.8, 63.5, 35.4);
-      c.quadraticCurveTo(34, 37.2, 2, 35.5); c.fill();
-      c.strokeStyle = 'rgba(164, 128, 80, 0.35)'; c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(5, 34.4); c.quadraticCurveTo(20, 32.6, 35, 34.2); c.quadraticCurveTo(49, 32.8, 61, 34.6);
+      c.moveTo(8.5, 34.7); c.quadraticCurveTo(33, 35.4, 56.5, 34.7);
       c.stroke();
+      c.fillStyle = '#ebd3a6';
+      c.beginPath();
+      c.moveTo(1.2, 35.2); c.quadraticCurveTo(5.6, 33.1, 12.2, 34.9);
+      c.quadraticCurveTo(6.4, 35.8, 1.2, 35.2); c.fill();
+      c.fillStyle = '#d2b282';
+      c.beginPath();
+      c.moveTo(53.4, 34.9); c.quadraticCurveTo(59.4, 33.3, 64.2, 35.3);
+      c.quadraticCurveTo(59.2, 36.0, 53.4, 34.9); c.fill();
     } else {
       // 精致扁平插画海鸥：嘴朝左迎面飞来，白肚灰背黑翼尖，自然舒展扇翅。
       const bob = -flap * 1.5;

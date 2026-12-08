@@ -12,7 +12,7 @@ try { storage = window.localStorage; } catch { /* 隐私模式允许无存储游
 const preferences = readPreferences(storage);
 const t = (key, values) => translate(preferences.locale, key, values);
 const touchLayout = matchMedia('(pointer: coarse), (max-width: 700px)');
-let loadState = 'loading', departureTimer;
+let loadState = 'loading', departureTimer, arrivalDissolveActive = false;
 const jumpPointers = new Set(), duckPointers = new Set();
 const jumpKeys = new Set(['Space', 'ArrowUp', 'KeyW']);
 const duckKeys = new Set(['ArrowDown', 'KeyS']);
@@ -74,10 +74,11 @@ function updateUI() {
   $('touch-buttons-setting').hidden = !touchLayout.matches;
   $('toggle-touch-buttons').checked = preferences.touchButtons === 'on';
   const arriving = game.entranceRemaining > 0 && state !== 'ready';
+  const dissolving = arriving && arrivalDissolveActive && state === 'entering';
   document.body.classList.toggle('arriving', arriving);
   $('preferences').inert = arriving; $('utilities').inert = arriving;
   document.body.dataset.state = state;
-  $('entrance').hidden = state !== 'ready' && !arriving;
+  $('entrance').hidden = state !== 'ready' && !dissolving;
   $('entrance').inert = state !== 'ready';
   $('playfield').hidden = state === 'ready';
   $('start').disabled = loadState !== 'ready';
@@ -128,6 +129,7 @@ function showDeparture() {
 function begin() {
   if (!renderer || modalOpen() || !['ready', 'over'].includes(game.state)) return;
   const fromEntrance = game.state === 'ready';
+  arrivalDissolveActive = fromEntrance;
   clearInput(); hideDeparture(); startingBest = best; game.start({ entrance: fromEntrance }); lastTime = 0;
   document.body.classList.remove('hud-arrive');
   document.body.style.setProperty('--arrival-progress', '0');
@@ -136,6 +138,8 @@ function begin() {
 }
 function pause() {
   if (game.state !== 'running' && game.state !== 'entering') return;
+  // 过渡中途暂停立即收起入口溶解幕布，恢复后以清晰海岸继续跑完剩余无障碍准备期。
+  arrivalDissolveActive = false;
   clearInput(); game.pause(); updateUI(); renderer.draw(game);
 }
 function resume() {
@@ -184,6 +188,7 @@ $('retry-load').addEventListener('click', loadSprite);
 $('continue').addEventListener('click', activate);
 $('pause').addEventListener('click', pause);
 $('home').addEventListener('click', () => {
+  arrivalDissolveActive = false;
   document.body.classList.remove('hud-arrive');
   clearInput(); hideDeparture(); game.reset(); game.state = 'ready'; updateUI(); $('start').focus({ preventScroll: true });
 });
@@ -354,7 +359,7 @@ function frame(time) {
     if (wasEntering) {
       const progress = 1 - game.entranceRemaining / 3;
       document.body.style.setProperty('--arrival-progress', String(progress * progress * (3 - 2 * progress)));
-      if (game.state === 'running') { document.body.classList.add('hud-arrive'); showDeparture(); }
+      if (game.state === 'running') { arrivalDissolveActive = false; document.body.classList.add('hud-arrive'); showDeparture(); }
     }
     renderer.draw(game);
     if (game.state !== previousState) updateUI();
