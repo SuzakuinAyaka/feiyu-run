@@ -35,12 +35,24 @@
       <div id="overlay" hidden>
         <h2 id="overlay-title">休息一下</h2>
         <p id="overlay-note">海岸线会在这里等你。</p>
-        <button id="continue" type="button">继续跑</button>
-        <button id="home" data-i18n="home" type="button" hidden>返回入口</button>
+        <div class="overlay-actions">
+          <button id="continue" type="button">继续跑</button>
+          <button id="home" data-i18n="home" type="button" hidden>返回入口</button>
+        </div>
       </div>
       <div id="touch-controls" data-i18n-aria-label="touch" aria-label="触屏操作">
-        <button id="duck" type="button" data-i18n-aria-label="duckLabel" aria-label="按住下蹲">↓<span data-i18n="duck">下蹲</span></button>
-        <button id="jump" type="button" data-i18n-aria-label="jumpLabel" aria-label="跳跃，按住跳得更高">↑<span data-i18n="jump">跳跃</span></button>
+        <button id="duck" type="button" data-i18n-aria-label="duckLabel" aria-label="按住下蹲">
+          <svg class="touch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"></path>
+          </svg>
+          <span data-i18n="duck">下蹲</span>
+        </button>
+        <button id="jump" type="button" data-i18n-aria-label="jumpLabel" aria-label="跳跃，按住跳得更高">
+          <svg class="touch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"></path>
+          </svg>
+          <span data-i18n="jump">跳跃</span>
+        </button>
       </div>
     </div>
     <p id="departure-message" data-i18n="entering" aria-hidden="true" hidden>沿着海风，出发。</p>
@@ -70,19 +82,29 @@
     <div class="help-reading">
     <div id="help-scroll" tabindex="0" role="region" aria-labelledby="help-title">
     <div class="settings-actions">
-      <button id="sound" type="button" aria-pressed="false">音效 OFF</button>
+      <button id="sound" type="button" aria-pressed="false">
+        <svg class="sound-icon sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+          <path d="m22 9-6 6M16 9l6 6"></path>
+        </svg>
+        <svg class="sound-icon sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4"></path>
+        </svg>
+        <span id="sound-label">音效 OFF</span>
+      </button>
       <button id="reset-score" data-i18n="resetScore" aria-haspopup="dialog" type="button">清空最高分</button>
     </div>
-    <h3 data-i18n="help">操作说明</h3>
-    <p data-i18n="howTo">沿着海岸线，跳过礁石和漂流木，下蹲躲过海鸥。跑得越远，速度越快。</p>
+    <h3 class="help-section-title" data-i18n="help">操作说明</h3>
+    <p class="help-lead" data-i18n="howTo">沿着海岸线，跳过礁石和漂流木，下蹲躲过海鸥。跑得越远，速度越快。</p>
     <div class="help-columns">
     <section aria-labelledby="desktop-controls-title">
       <h3 id="desktop-controls-title" data-i18n="desktopControls">桌面操作</h3>
       <dl>
-      <div><dt data-i18n="jump">跳跃</dt><dd data-i18n="jumpHelp">空格 / ↑ / W，按住跳得更高</dd></div>
-      <div><dt data-i18n="duck">下蹲</dt><dd data-i18n="duckHelp">按住 ↓ / S，空中按下快速落地</dd></div>
-      <div><dt data-i18n="pause">暂停</dt><dd data-i18n="pauseHelp">P / Escape；离开页面自动暂停</dd></div>
-      <div><dt data-i18n="restart">重开</dt><dd data-i18n="restartHelp">结束后按空格 / Enter，或点按重开</dd></div>
+      <div><dt data-i18n="jump">跳跃</dt><dd><span class="key-group"><kbd data-i18n="keySpace">空格</kbd><kbd>↑</kbd><kbd>W</kbd></span><span class="key-desc" data-i18n="jumpDesc">按住跳得更高</span></dd></div>
+      <div><dt data-i18n="duck">下蹲</dt><dd><span class="key-group"><kbd>↓</kbd><kbd>S</kbd></span><span class="key-desc" data-i18n="duckDesc">按住下蹲，空中快速落地</span></dd></div>
+      <div><dt data-i18n="pause">暂停</dt><dd><span class="key-group"><kbd>P</kbd><kbd>Esc</kbd></span><span class="key-desc" data-i18n="pauseDesc">离开页面自动暂停</span></dd></div>
+      <div><dt data-i18n="restart">重开</dt><dd><span class="key-group"><kbd data-i18n="keySpace">空格</kbd><kbd>Enter</kbd></span><span class="key-desc" data-i18n="restartDesc">结束后重开，或点按重开</span></dd></div>
       </dl>
     </section>
     <section aria-labelledby="mobile-controls-title">

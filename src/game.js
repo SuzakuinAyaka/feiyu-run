@@ -52,6 +52,8 @@ function tone(frequency, duration = 0.09) {
 
 function clearInput() {
   jumpPointers.clear(); duckPointers.clear(); heldJumpKeys.clear(); heldDuckKeys.clear();
+  $('jump').classList.remove('is-pressed');
+  $('duck').classList.remove('is-pressed');
   game.releaseJump(); game.duck(false);
 }
 
@@ -91,7 +93,7 @@ function updateUI() {
   $('theme').hidden = state !== 'ready';
   $('theme').setAttribute('aria-label', t(preferences.theme === 'dark' ? 'switchLight' : 'switchDark'));
   $('theme').title = t(preferences.theme === 'dark' ? 'switchLight' : 'switchDark');
-  $('sound').textContent = t(soundEnabled ? 'soundOn' : 'soundOff');
+  $('sound-label').textContent = t(soundEnabled ? 'soundOn' : 'soundOff');
   document.querySelector('meta[name="theme-color"]').content = state === 'ready' ? preferences.theme === 'dark' ? '#202124' : '#ffffff' : '#eaf5fa';
   updateScore();
   $('best').textContent = String(best).padStart(5, '0');
@@ -299,11 +301,16 @@ function bindHold(id, pointers, down, up) {
   const button = $(id);
   button.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
-    event.preventDefault(); button.setPointerCapture(event.pointerId); pointers.add(event.pointerId); down();
+    event.preventDefault(); button.setPointerCapture(event.pointerId); pointers.add(event.pointerId);
+    button.classList.add('is-pressed');
+    down();
   });
   const release = (event) => {
     pointers.delete(event.pointerId);
-    if (!pointers.size) up();
+    if (!pointers.size) {
+      button.classList.remove('is-pressed');
+      up();
+    }
   };
   button.addEventListener('pointerup', release);
   button.addEventListener('pointercancel', release);

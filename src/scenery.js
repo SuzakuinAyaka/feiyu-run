@@ -32,27 +32,28 @@ export function sceneryLayout(width, height, ground, distance = 0, reduced = fal
 }
 
 export function seaVisitor(time, width, ground, reduced = false) {
-  if (reduced || time < 18) return null;
-  // 保留原有海豚和虎鲸时刻，每轮再加一次虎鲸，不叠加动物或提高运动速度。
-  const cycleTime = (time - 18) % 68;
+  if (reduced || time < 10) return null;
+  // 首次亮相提前至约 10 秒，每 68 秒保留 1 次海豚与 2 次虎鲸，保持远海慢速不干扰前景。
+  const cycleTime = (time - 10) % 68;
   const start = cycleTime >= 56 ? 56 : cycleTime >= 34 ? 34 : 0;
   const elapsed = cycleTime - start;
   const kind = start === 0 ? 'dolphin' : 'orca';
   const duration = kind === 'orca' ? 7 : 6;
   if (elapsed >= duration) return null;
   const phase = elapsed / duration;
+  const arc = Math.sin(phase * Math.PI);
   return {
-    kind, phase,
+    kind, phase, bend: arc,
     x: Math.max(290, width * 0.54) + Math.min(120, width * 0.1) * phase,
-    y: ground - 160 - Math.sin(phase * Math.PI) * 18,
-    angle: (phase - 0.5) * 0.55,
-    opacity: Math.min(1, phase * 7, (1 - phase) * 7) * 0.19,
+    y: ground - 160 - arc * 22,
+    angle: (phase - 0.5) * 0.62,
+    opacity: Math.min(1, phase * 7, (1 - phase) * 7) * (kind === 'orca' ? 0.54 : 0.48),
   };
 }
 
 export function seaSplashes(time, width, ground, reduced = false) {
-  if (reduced || time < 18) return [];
-  const cycleTime = (time - 18) % 68;
+  if (reduced || time < 10) return [];
+  const cycleTime = (time - 10) % 68;
   const drift = Math.min(120, width * 0.1);
   const splashes = [];
   for (const start of [0, 34, 56]) {
@@ -65,44 +66,67 @@ export function seaSplashes(time, width, ground, reduced = false) {
       const phase = elapsed / duration;
       // 水花锚定出入水点，不跟着空中的动物移动；余波独立于动物的显示时长。
       const x = Math.max(290, width * 0.54) + (landing ? drift : 0), y = ground - 156;
-      const drops = Array.from({ length: (landing ? 8 : 6) - (dolphin ? 2 : 0) }, (_, i) => ({
-        x: x + (i % 2 ? 1 : -1) * (3 + (12 + Math.floor(i / 2) * 4) * phase) * scale,
-        y: y - Math.sin(phase * Math.PI) * (9 + i % 3 * 4) * scale + phase * 2,
-        radius: (1 + i % 2 * 0.4) * (dolphin ? 0.8 : 1),
-      }));
+      const drops = Array.from({ length: (landing ? 8 : 6) - (dolphin ? 2 : 0) }, (_, i) => {
+        const dir = i % 2 ? 1 : -1;
+        return {
+          x: x + dir * (4 + (13 + Math.floor(i / 2) * 4.5) * phase) * scale,
+          y: y - Math.sin(phase * Math.PI) * (10 + i % 3 * 4.5) * scale + phase * 2.2,
+          radius: (1.05 + i % 2 * 0.42) * (dolphin ? 0.8 : 1),
+          tilt: dir * (0.25 + (i % 3) * 0.14),
+        };
+      });
       const lift = Math.sin(phase * Math.PI);
-      const wave = { width: (14 + phase * (landing ? 34 : 26)) * scale, height: Math.pow(lift, 0.7) * (landing ? 24 : 18) * scale, opacity: lift * (dolphin ? 0.34 : 0.4) };
-      splashes.push({ kind, animal: dolphin ? 'dolphin' : 'orca', x, y, radius: (8 + phase * (landing ? 25 : 18)) * scale, opacity: lift * 0.32, drops, wave });
+      const wave = {
+        width: (15 + phase * (landing ? 36 : 28)) * scale,
+        height: Math.pow(lift, 0.7) * (landing ? 25 : 19) * scale,
+        opacity: lift * (dolphin ? 0.42 : 0.5),
+      };
+      splashes.push({
+        kind, animal: dolphin ? 'dolphin' : 'orca', x, y,
+        radius: (8.5 + phase * (landing ? 26 : 19)) * scale,
+        opacity: lift * 0.4, drops, wave,
+      });
     }
   }
   return splashes;
 }
 
 function drawSeaSplashes(c, splashes) {
-  c.save(); c.lineWidth = 1.2; c.lineCap = 'round';
+  c.save(); c.lineCap = 'round';
   for (const splash of splashes) {
-    const { width: w, height: h, opacity } = splash.wave;
-    // 双侧卷起的半透明浪体和白色浪尖，随冲击向外展开、回落。
+    const w = splash.wave.width * 1.15, h = splash.wave.height, opacity = splash.wave.opacity;
+    // 双侧卷起的两层半透明浪体和细腻白沫浪尖，随冲击向外展开并回落。
     for (const direction of [-1, 1]) {
       c.save(); c.translate(splash.x, splash.y); c.scale(direction, 1);
-      c.globalAlpha = opacity; c.fillStyle = '#78afc5';
+      c.globalAlpha = opacity; c.fillStyle = '#68a6bd';
       c.beginPath(); c.moveTo(0, 1);
-      c.bezierCurveTo(w * 0.22, -h * 0.2, w * 0.35, -h, w * 0.72, -h);
-      c.quadraticCurveTo(w * 1.08, -h * 0.95, w * 0.94, -h * 0.55);
-      c.quadraticCurveTo(w * 0.72, -h * 0.82, w * 0.63, -h * 0.48);
-      c.quadraticCurveTo(w * 0.72, -h * 0.1, w, 1); c.closePath(); c.fill();
-      c.strokeStyle = '#f5ffff'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(w * 0.35, -h * 0.72);
-      c.quadraticCurveTo(w * 0.5, -h, w * 0.72, -h);
-      c.quadraticCurveTo(w * 1.08, -h * 0.95, w * 0.94, -h * 0.55); c.stroke();
+      c.bezierCurveTo(w * 0.2, -h * 0.22, w * 0.34, -h * 1.02, w * 0.72, -h);
+      c.quadraticCurveTo(w * 1.08, -h * 0.94, w * 0.94, -h * 0.54);
+      c.quadraticCurveTo(w * 0.72, -h * 0.8, w * 0.62, -h * 0.46);
+      c.quadraticCurveTo(w * 0.72, -h * 0.08, w, 1); c.closePath(); c.fill();
+      c.globalAlpha = opacity * 0.72; c.fillStyle = '#a3d5e1';
+      c.beginPath(); c.moveTo(w * 0.06, 1);
+      c.bezierCurveTo(w * 0.22, -h * 0.16, w * 0.36, -h * 0.68, w * 0.62, -h * 0.64);
+      c.quadraticCurveTo(w * 0.84, -h * 0.56, w * 0.76, -h * 0.24);
+      c.quadraticCurveTo(w * 0.64, -h * 0.08, w * 0.82, 1); c.closePath(); c.fill();
+      c.globalAlpha = Math.min(0.85, opacity * 1.35);
+      c.strokeStyle = '#f6ffff'; c.lineWidth = 2.1;
+      c.beginPath(); c.moveTo(w * 0.32, -h * 0.7);
+      c.quadraticCurveTo(w * 0.49, -h * 1.02, w * 0.73, -h);
+      c.quadraticCurveTo(w * 1.06, -h * 0.93, w * 0.93, -h * 0.54); c.stroke();
+      c.fillStyle = '#f6ffff';
+      c.beginPath(); c.arc(w * 0.96, -h * 0.68, 1.35, 0, Math.PI * 2);
+      c.arc(w * 0.82, -h * 0.88, 1.05, 0, Math.PI * 2); c.fill();
       c.restore();
     }
-    c.lineWidth = 1.2;
-    c.globalAlpha = splash.opacity; c.strokeStyle = '#729eaf'; c.fillStyle = '#f5ffff';
-    c.beginPath(); c.ellipse(splash.x, splash.y, splash.radius, 2.5, 0, 0, Math.PI * 2); c.stroke();
-    c.beginPath(); c.ellipse(splash.x, splash.y + 1, splash.radius * 0.65, 1.5, 0, 0, Math.PI); c.stroke();
+    c.lineWidth = 1.25;
+    c.globalAlpha = splash.opacity; c.strokeStyle = '#689aad';
+    c.beginPath(); c.ellipse(splash.x, splash.y, splash.radius, 2.7, 0, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#f5ffff'; c.lineWidth = 1.1;
+    c.beginPath(); c.ellipse(splash.x, splash.y + 0.8, splash.radius * 0.68, 1.6, 0, 0, Math.PI); c.stroke();
+    c.fillStyle = '#f7ffff'; c.strokeStyle = '#6fa2b3'; c.lineWidth = 0.85;
     for (const drop of splash.drops) {
-      c.beginPath(); c.ellipse(drop.x, drop.y, drop.radius, drop.radius * 1.6, -0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(drop.x, drop.y, drop.radius, drop.radius * 1.55, drop.tilt ?? -0.3, 0, Math.PI * 2); c.fill(); c.stroke();
     }
   }
   c.restore();
@@ -170,20 +194,208 @@ export function drawPalms(c, layout) {
 
 function visitor(c, animal) {
   const orca = animal.kind === 'orca';
-  c.save(); c.translate(animal.x, animal.y); c.rotate(animal.angle); c.globalAlpha = animal.opacity;
-  c.scale(orca ? 1.2 : 1, orca ? 1.2 : 1);
-  c.fillStyle = orca ? '#456777' : '#628fa3';
-  c.beginPath();
-  c.moveTo(-21, 2); c.bezierCurveTo(-9, -13, 15, -13, 23, -3);
-  c.quadraticCurveTo(orca ? 29 : 34, orca ? 0 : -2, orca ? 25 : 32, 2);
-  c.quadraticCurveTo(13, 11, -10, 7, -21, 2); c.fill();
-  // 背鳍、胸鳍与尾鳍均为远景轮廓，不使用类似障碍的实心高对比形状。
-  c.beginPath(); c.moveTo(-5, -8); c.quadraticCurveTo(-1, -23, 4, -8); c.fill();
-  c.beginPath(); c.moveTo(1, 5); c.quadraticCurveTo(-1, 15, -7, 14); c.lineTo(-4, 3); c.fill();
-  c.beginPath(); c.moveTo(-18, 1); c.lineTo(-32, -7); c.quadraticCurveTo(-30, 1, -25, 3); c.quadraticCurveTo(-30, 9, -33, 8); c.lineTo(-22, 4); c.fill();
+  const bend = animal.bend ?? Math.sin((animal.phase ?? 0.5) * Math.PI);
+  const arch = bend * (orca ? 3.2 : 3.8);
+  const dropFade = Math.sin((animal.phase ?? 0.5) * Math.PI);
+  c.save();
+  c.translate(animal.x, animal.y);
+  c.rotate(animal.angle);
+  c.globalAlpha = animal.opacity;
+  c.scale(orca ? 1.28 : 1.12, orca ? 1.28 : 1.12);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+
   if (orca) {
-    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, -3, 4.5, 2.2, -0.2, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.ellipse(7, 4, 10, 2.2, 0, 0, Math.PI * 2); c.fill();
+    // 远侧胸鳍：露出小半轮廓增强前后层次。
+    c.fillStyle = '#1e3e4e';
+    c.beginPath();
+    c.moveTo(10, 5.2);
+    c.quadraticCurveTo(13.5, 11.5, 8.2, 12.2);
+    c.quadraticCurveTo(5.8, 11.2, 6.2, 6);
+    c.closePath();
+    c.fill();
+
+    // 虎鲸主躯体：圆润额隆、拱起背部与优雅收细的尾柄。
+    c.fillStyle = '#244a5d';
+    c.beginPath();
+    c.moveTo(-23, 2.8 + arch * 0.55);
+    c.bezierCurveTo(-14, -7.2 - arch * 0.6, -2, -11.8 - arch, 12, -9.8 - arch * 0.45);
+    c.bezierCurveTo(21.5, -8.3 - arch * 0.15, 27.5, -4.4 + arch * 0.2, 27.5, -0.4 + arch * 0.45);
+    c.bezierCurveTo(27.2, 2.5 + arch * 0.5, 22, 5.2 + arch * 0.25, 14, 7.2);
+    c.bezierCurveTo(3, 9.6 - arch * 0.2, -10.5, 7.6 + arch * 0.15, -23, 4.6 + arch * 0.55);
+    c.closePath();
+    c.fill();
+
+    // 月牙双叶尾鳍（带中央尾叶缺刻）。
+    c.fillStyle = '#204253';
+    c.beginPath();
+    c.moveTo(-21, 2.6 + arch * 0.5);
+    c.bezierCurveTo(-27, -1.8 + arch * 0.6, -32.5, -6.8 + arch * 0.9, -35.5, -7.8 + arch);
+    c.quadraticCurveTo(-32.2, -0.6 + arch * 0.85, -28.6, 3.2 + arch * 0.75);
+    c.quadraticCurveTo(-31.8, 7.2 + arch * 0.85, -33.6, 12.2 + arch);
+    c.bezierCurveTo(-29.2, 10.6 + arch * 0.85, -25.4, 7.2 + arch * 0.65, -21, 4.8 + arch * 0.55);
+    c.closePath();
+    c.fill();
+
+    // 高耸微后弯的背鳍与背后柔和鞍斑。
+    c.fillStyle = '#1f4152';
+    c.beginPath();
+    c.moveTo(-7.2, -9.4 - arch * 0.85);
+    c.bezierCurveTo(-5.8, -16.8 - arch, -3.5, -23.8 - arch, -0.4, -24.2 - arch);
+    c.bezierCurveTo(-1.2, -18.2 - arch * 0.95, 0.2, -13.2 - arch * 0.85, 2.4, -9.8 - arch * 0.8);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = '#89b4c4';
+    c.beginPath();
+    c.moveTo(-13.8, -5.8 - arch * 0.62);
+    c.quadraticCurveTo(-9.6, -9.2 - arch * 0.78, -4.4, -8.4 - arch * 0.72);
+    c.quadraticCurveTo(-8.0, -4.8 - arch * 0.48, -13.8, -5.8 - arch * 0.62);
+    c.fill();
+
+    // 背脊日光反光带，增强圆润体态。
+    c.fillStyle = '#4c8096';
+    c.beginPath();
+    c.moveTo(-14, -5.6 - arch * 0.6);
+    c.bezierCurveTo(-4, -10.8 - arch * 0.92, 9.5, -9.4 - arch * 0.45, 21.5, -5.4 + arch * 0.1);
+    c.bezierCurveTo(10.5, -7.4 - arch * 0.35, -3, -8.2 - arch * 0.78, -14, -5.6 - arch * 0.6);
+    c.fill();
+
+    // 标志性白色下颌、腹部与后上挑侧腹斑。
+    c.fillStyle = '#eef8fb';
+    c.beginPath();
+    c.moveTo(25.2, 1.8 + arch * 0.42);
+    c.bezierCurveTo(20.5, 4.9 + arch * 0.2, 11, 7.6, 1.5, 8.1 - arch * 0.12);
+    c.bezierCurveTo(-5.2, 8.3, -11.2, 6.7 + arch * 0.15, -15.6, 5.2 + arch * 0.35);
+    c.bezierCurveTo(-11.8, 3.6 + arch * 0.18, -7.8, 1.2 - arch * 0.05, -4.8, 2.2);
+    c.bezierCurveTo(-6.4, 3.9, -4.4, 5.3, 1.2, 5.2);
+    c.bezierCurveTo(9.2, 5.0, 17.5, 3.2 + arch * 0.2, 23.2, 0.8 + arch * 0.38);
+    c.closePath();
+    c.fill();
+
+    // 标志性白色斜向眼斑与淡淡微笑嘴线。
+    c.fillStyle = '#f4fbfe';
+    c.beginPath();
+    c.ellipse(17.6, -4.1 - arch * 0.1, 4.3, 1.9, -0.22, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#183442';
+    c.lineWidth = 0.85;
+    c.beginPath();
+    c.moveTo(27.1, 0.3 + arch * 0.45);
+    c.quadraticCurveTo(23.2, 1.2 + arch * 0.35, 19.6, 0.1 + arch * 0.2);
+    c.stroke();
+
+    // 近侧标志性大圆桨状胸鳍。
+    c.fillStyle = '#1f4152';
+    c.beginPath();
+    c.moveTo(7.8, 4.2);
+    c.bezierCurveTo(6.8, 10.6, 2.8, 16.4, -2.2, 15.6);
+    c.bezierCurveTo(-5.4, 14.9, -4.6, 10.2, 0.6, 5.2);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#48798e';
+    c.lineWidth = 0.8;
+    c.beginPath();
+    c.moveTo(5.6, 5.6);
+    c.quadraticCurveTo(3.4, 11.4, -0.6, 13.6);
+    c.stroke();
+  } else {
+    // 远侧小胸鳍。
+    c.fillStyle = '#3b6d83';
+    c.beginPath();
+    c.moveTo(9.2, 4.2);
+    c.quadraticCurveTo(10.8, 9.2, 6.2, 10.6);
+    c.quadraticCurveTo(5.2, 7.6, 6.2, 4.6);
+    c.closePath();
+    c.fill();
+
+    // 海豚修长流线躯干与细长吻部。
+    c.fillStyle = '#457b92';
+    c.beginPath();
+    c.moveTo(-23, 3.2 + arch * 0.6);
+    c.bezierCurveTo(-13, -6.5 - arch * 0.65, -1, -10.8 - arch, 12.5, -8.4 - arch * 0.4);
+    c.bezierCurveTo(19, -7.2 - arch * 0.1, 22.8, -4.6 + arch * 0.15, 25.4, -2.4 + arch * 0.3);
+    c.quadraticCurveTo(31, -1.8 + arch * 0.45, 33.4, 0.2 + arch * 0.55);
+    c.quadraticCurveTo(30.4, 2.4 + arch * 0.5, 24.4, 2.6 + arch * 0.35);
+    c.bezierCurveTo(16.5, 6.8 + arch * 0.05, 4.5, 8.2 - arch * 0.18, -9.5, 6.4 + arch * 0.18);
+    c.quadraticCurveTo(-17, 5.5 + arch * 0.4, -23, 4.8 + arch * 0.6);
+    c.closePath();
+    c.fill();
+
+    // 纤细月牙尾鳍。
+    c.fillStyle = '#3d7188';
+    c.beginPath();
+    c.moveTo(-21.2, 3.1 + arch * 0.55);
+    c.bezierCurveTo(-26.5, -0.8 + arch * 0.65, -31.2, -5.2 + arch * 0.9, -33.6, -6.2 + arch);
+    c.quadraticCurveTo(-30.5, 0.2 + arch * 0.85, -27.4, 3.8 + arch * 0.78);
+    c.quadraticCurveTo(-30.2, 7.4 + arch * 0.88, -31.8, 11.4 + arch);
+    c.bezierCurveTo(-27.8, 9.8 + arch * 0.85, -24.4, 6.6 + arch * 0.68, -21.2, 4.8 + arch * 0.6);
+    c.closePath();
+    c.fill();
+
+    // 后掠镰刀形背鳍。
+    c.fillStyle = '#3c6f86';
+    c.beginPath();
+    c.moveTo(-6.2, -8.4 - arch * 0.88);
+    c.bezierCurveTo(-4.8, -14.8 - arch, -8.4, -18.8 - arch, -10.8, -19.2 - arch);
+    c.bezierCurveTo(-6.2, -16.8 - arch * 0.96, -1.8, -12.6 - arch * 0.85, 1.4, -8.8 - arch * 0.8);
+    c.closePath();
+    c.fill();
+
+    // 侧身柔和海雾过渡带与背脊天光高光。
+    c.fillStyle = '#79b2c5';
+    c.beginPath();
+    c.moveTo(-14.5, -3.4 - arch * 0.48);
+    c.bezierCurveTo(-3.5, -9.2 - arch * 0.88, 10, -7.8 - arch * 0.38, 21.5, -4.4 + arch * 0.12);
+    c.bezierCurveTo(10.5, -5.8 - arch * 0.28, -3, -6.2 - arch * 0.68, -14.5, -3.4 - arch * 0.48);
+    c.fill();
+
+    // 浅奶白/浅雾白下颌与腹部反光带。
+    c.fillStyle = '#eaf7fa';
+    c.beginPath();
+    c.moveTo(31.2, 1.1 + arch * 0.5);
+    c.quadraticCurveTo(27, 2.3 + arch * 0.38, 23.6, 2.3 + arch * 0.3);
+    c.bezierCurveTo(16.2, 6.4 + arch * 0.05, 4.8, 7.7 - arch * 0.18, -9.5, 5.9 + arch * 0.16);
+    c.quadraticCurveTo(-15.5, 5.1 + arch * 0.35, -18.5, 4.4 + arch * 0.45);
+    c.bezierCurveTo(-11.8, 3.6 + arch * 0.18, 1.5, 4.4 - arch * 0.15, 14.2, 2.6 + arch * 0.08);
+    c.quadraticCurveTo(22.2, 1.3 + arch * 0.28, 31.2, 1.1 + arch * 0.5);
+    c.closePath();
+    c.fill();
+
+    // 纤细后掠近侧胸鳍。
+    c.fillStyle = '#3c7087';
+    c.beginPath();
+    c.moveTo(7.4, 3.5);
+    c.bezierCurveTo(5.6, 8.8, 1.8, 13.4, -2.4, 13.2);
+    c.bezierCurveTo(-1.2, 9.6, 0.8, 6.2, 2.6, 4.2);
+    c.closePath();
+    c.fill();
+
+    // 小眼睛与微笑吻部线条。
+    c.fillStyle = '#1d3c4a';
+    c.beginPath();
+    c.arc(20.6, -1.8 + arch * 0.18, 1.05, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#2d576a';
+    c.lineWidth = 0.75;
+    c.beginPath();
+    c.moveTo(32.5, 0.5 + arch * 0.52);
+    c.quadraticCurveTo(27.2, 1.3 + arch * 0.38, 23.2, -0.3 + arch * 0.24);
+    c.stroke();
+  }
+
+  // 跃起空中随身体甩落的细碎水珠。
+  if (dropFade > 0.25) {
+    c.fillStyle = '#f4ffff';
+    c.globalAlpha = animal.opacity * Math.min(1, (dropFade - 0.25) * 1.4);
+    const beads = orca
+      ? [[-28, -11, 1.3], [-16, 12, 1.1], [4, 17, 1.0], [18, 9, 0.9]]
+      : [[-25, -8, 1.1], [-12, 10, 0.95], [12, 9, 0.85]];
+    for (const [bx, by, br] of beads) {
+      c.beginPath();
+      c.arc(bx - animal.phase * 4, by + bend * 2.5, br, 0, Math.PI * 2);
+      c.fill();
+    }
   }
   c.restore();
 }
@@ -365,9 +577,42 @@ export function drawSea(c, width, height, ground, distance, time, reduced, seed 
 export function drawSand(c, layout, width, distance, reduced) {
   const ground = layout.sandTop - 48;
   wash(c, width, ground, layout.height, '#eddbb9', '#fcf1d8');
+
+  // 贴合跑道的柔和踩实沙带：上下边缘完全虚化，无硬线却能自然读出地面高度。
+  const trackTop = ground - 5;
+  const trackHeight = 29;
+  const trackPaint = c.createLinearGradient(0, trackTop, 0, trackTop + trackHeight);
+  trackPaint.addColorStop(0, 'rgba(205, 177, 134, 0)');
+  trackPaint.addColorStop(0.24, 'rgba(198, 169, 126, 0.34)');
+  trackPaint.addColorStop(0.58, 'rgba(209, 182, 140, 0.22)');
+  trackPaint.addColorStop(0.84, 'rgba(255, 249, 232, 0.24)');
+  trackPaint.addColorStop(1, 'rgba(255, 249, 232, 0)');
+  c.fillStyle = trackPaint;
+  c.fillRect(0, trackTop, width, trackHeight);
+
+  // 与跑道同速向后流动的细沙纹与微亮沙粒，强化奔跑速度与地面纵深。
+  const grainStride = 68;
+  const grainOffset = reduced ? 0 : distance;
+  for (let i = Math.floor(grainOffset / grainStride) - 1; i <= Math.ceil((grainOffset + width) / grainStride); i++) {
+    const v1 = fraction(i * 13 + 5), v2 = fraction(i * 19 + 11);
+    const gx = i * grainStride - grainOffset + v1 * 42;
+    const gy = ground + 0.5 + v2 * 11.5;
+    const len = 8 + v1 * 15;
+    c.fillStyle = 'rgba(176, 147, 104, 0.28)';
+    c.beginPath();
+    c.ellipse(gx, gy, len * 0.5, 0.85 + v2 * 0.45, 0, 0, Math.PI * 2);
+    c.fill();
+    if (v1 > 0.38) {
+      c.fillStyle = 'rgba(255, 250, 236, 0.48)';
+      c.beginPath();
+      c.ellipse(gx + len * 0.32, gy + 2.4, 2.2 + v2 * 3.5, 0.7, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
   c.save(); c.beginPath(); c.rect(0, layout.sandTop, width, Math.max(0, layout.height - layout.sandTop)); c.clip();
   const drift = reduced ? 0 : distance * 0.035;
-  // 低对比度风纹散落在前景沙面，人物脚边留白，落地点由接触阴影标出。
+  // 低对比度风纹散落在前景沙面，人物脚边留白，落地点由踩实沙带与接触阴影标出。
   const stride = 230, offset = reduced ? 0 : distance * 0.24;
   c.fillStyle = '#dfcba7';
   for (let i = Math.floor(offset / stride) - 1; i <= Math.ceil((offset + width) / stride); i++) {

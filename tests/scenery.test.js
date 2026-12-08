@@ -72,13 +72,13 @@ test('椰树离屏后才补入新树，同一世界位置可重现，减少动�
 });
 test('海豚与虎鲸低频出现、缓慢移动且远离玩家与障碍判断带', () => {
   assert.equal(seaVisitor(0, 1200, 520), null);
-  assert.equal(seaVisitor(15, 1200, 520), null);
-  const dolphin = seaVisitor(21, 1200, 520), orca = seaVisitor(55, 1200, 520);
+  assert.equal(seaVisitor(8, 1200, 520), null);
+  const dolphin = seaVisitor(13, 1200, 520), orca = seaVisitor(47, 1200, 520);
   assert.equal(dolphin.kind, 'dolphin'); assert.equal(orca.kind, 'orca');
   assert.ok(dolphin.x > 260 && dolphin.y + 18 < 520 - 120);
-  assert.ok(Math.abs(seaVisitor(22, 1200, 520).x - dolphin.x) < 25);
-  assert.equal(seaVisitor(35, 1200, 520), null);
-  assert.equal(seaVisitor(21, 1200, 520, true), null);
+  assert.ok(Math.abs(seaVisitor(14, 1200, 520).x - dolphin.x) < 25);
+  assert.equal(seaVisitor(27, 1200, 520), null);
+  assert.equal(seaVisitor(13, 1200, 520, true), null);
 });
 test('海浪仅位于远海，低幅度移动且减少动态效果时保持静态', () => {
   for (const width of [600, 1200, 2400]) {
@@ -90,24 +90,26 @@ test('海浪仅位于远海，低幅度移动且减少动态效果时保持静�
   }
 });
 
-test('每 68 秒保留一次海豚，虎鲸增加为两次且保持低透明度与安全距离', () => {
+test('每 68 秒保留一次海豚，虎鲸增加为两次且保持清晰远景透明度与安全距离', () => {
   const starts = [];
   let last = null;
-  for (let time = 18; time < 154; time++) {
+  for (let time = 10; time < 146; time++) {
     const animal = seaVisitor(time, 1200, 520);
     if (animal && animal.kind !== last) starts.push([time, animal.kind]);
     last = animal?.kind ?? null;
     if (animal) {
-      assert.ok(animal.opacity <= 0.19 && animal.y + 18 < 520 - 120);
+      assert.ok(animal.opacity <= 0.55 && animal.y + 18 < 520 - 120);
       assert.equal(seaVisitor(time, 1200, 520, true), null);
     }
   }
-  assert.deepEqual(starts.filter(([, kind]) => kind === 'dolphin').map(([time]) => time), [18, 86]);
-  assert.deepEqual(starts.filter(([, kind]) => kind === 'orca').map(([time]) => time), [52, 74, 120, 142]);
+  assert.ok(seaVisitor(13, 1200, 520).opacity >= 0.45 && seaVisitor(13, 1200, 520).opacity <= 0.55);
+  assert.ok(seaVisitor(47.5, 1200, 520).opacity >= 0.45 && seaVisitor(47.5, 1200, 520).opacity <= 0.55);
+  assert.deepEqual(starts.filter(([, kind]) => kind === 'dolphin').map(([time]) => time), [10, 78]);
+  assert.deepEqual(starts.filter(([, kind]) => kind === 'orca').map(([time]) => time), [44, 66, 112, 134]);
 });
 
 test('虎鲸出水与入水各触发一次水花，入水余波在虎鲸消失后继续消散', () => {
-  for (const start of [52, 74, 120, 142]) {
+  for (const start of [44, 66, 112, 134]) {
     assert.equal(seaSplashes(start - 0.1, 1200, 520).length, 0);
     const launch = seaSplashes(start + 0.4, 1200, 520);
     const landing = seaSplashes(start + 7.1, 1200, 520);
@@ -121,40 +123,40 @@ test('虎鲸出水与入水各触发一次水花，入水余波在虎鲸消失�
 
 });
 
-test('水花低透明度、只在远海，随时间扩散且减少动态效果时不绘制', () => {
+test('水花只在远海，随时间扩散且减少动态效果时不绘制', () => {
   for (const width of [600, 1200]) {
-    const a = seaSplashes(52.3, width, 520)[0], b = seaSplashes(52.6, width, 520)[0];
+    const a = seaSplashes(44.3, width, 520)[0], b = seaSplashes(44.6, width, 520)[0];
     assert.equal(a.x, b.x); assert.ok(b.radius > a.radius);
-    for (let time = 52; time < 60.1; time += 0.1) {
+    for (let time = 44; time < 52.1; time += 0.1) {
       for (const splash of seaSplashes(time, width, 520)) {
-        assert.ok(splash.opacity >= 0 && splash.opacity <= 0.32);
+        assert.ok(splash.opacity >= 0 && splash.opacity <= 0.41);
         assert.ok(splash.y + 4 < 520 - 128);
         assert.ok(splash.drops.every((drop) => drop.y + drop.radius < 520 - 128));
       }
       assert.deepEqual(seaSplashes(time, width, 520, true), []);
     }
-    assert.deepEqual(seaSplashes(52.3, width, 520)[0], a);
+    assert.deepEqual(seaSplashes(44.3, width, 520)[0], a);
   }
 });
 
 test('出入水掀起双侧浪峰，入水浪更高，随后向外扩散并落回海面', () => {
-  const launch = seaSplashes(52.65, 1200, 520)[0];
-  const landing = seaSplashes(59.3, 1200, 520)[0];
+  const launch = seaSplashes(44.65, 1200, 520)[0];
+  const landing = seaSplashes(51.3, 1200, 520)[0];
   assert.ok(launch.wave.height >= 18 && landing.wave.height >= 24);
-  const early = seaSplashes(52.2, 1200, 520)[0], late = seaSplashes(53.2, 1200, 520)[0];
+  const early = seaSplashes(44.2, 1200, 520)[0], late = seaSplashes(45.2, 1200, 520)[0];
   assert.ok(late.wave.width > early.wave.width);
   assert.ok(late.wave.height < launch.wave.height);
-  for (let time = 52; time < 60.1; time += 0.1) {
+  for (let time = 44; time < 52.1; time += 0.1) {
     for (const splash of seaSplashes(time, 1200, 520)) {
-      assert.ok(splash.wave.opacity >= 0 && splash.wave.opacity <= 0.4);
-      assert.ok(splash.y + 4 < 520 - 128 && splash.wave.height <= 24);
+      assert.ok(splash.wave.opacity >= 0 && splash.wave.opacity <= 0.51);
+      assert.ok(splash.y + 4 < 520 - 128 && splash.wave.height <= 26);
     }
   }
 });
 
 test('海豚也有出入水卷浪，尺寸与水滴少于虎鲸，余波独立消散', () => {
   for (const offset of [0, 68]) {
-    for (const [dolphinTime, orcaTime, kind] of [[18.65, 52.65, 'launch'], [24.3, 59.3, 'landing']]) {
+    for (const [dolphinTime, orcaTime, kind] of [[10.65, 44.65, 'launch'], [16.3, 51.3, 'landing']]) {
       const dolphin = seaSplashes(dolphinTime + offset, 1200, 520)[0];
       const orca = seaSplashes(orcaTime + offset, 1200, 520)[0];
       assert.equal(dolphin.animal, 'dolphin'); assert.equal(dolphin.kind, kind);
@@ -163,10 +165,10 @@ test('海豚也有出入水卷浪，尺寸与水滴少于虎鲸，余波独立�
       assert.ok(dolphin.drops.length < orca.drops.length);
       assert.ok(dolphin.radius < orca.radius);
     }
-    assert.equal(seaVisitor(24.3 + offset, 1200, 520), null);
-    assert.deepEqual(seaSplashes(21 + offset, 1200, 520), []);
-    assert.deepEqual(seaSplashes(25.1 + offset, 1200, 520), []);
-    assert.deepEqual(seaSplashes(18.65 + offset, 1200, 520, true), []);
+    assert.equal(seaVisitor(16.3 + offset, 1200, 520), null);
+    assert.deepEqual(seaSplashes(13 + offset, 1200, 520), []);
+    assert.deepEqual(seaSplashes(17.1 + offset, 1200, 520), []);
+    assert.deepEqual(seaSplashes(10.65 + offset, 1200, 520, true), []);
   }
 });
 test('海鸥群的数量、速度与间隔由独立种子确定，跨帧匀速向左且不渐隐', () => {
@@ -193,4 +195,39 @@ test('绘制数据的计算不消耗游戏随机数，不修改物理、计分�
   const before = JSON.stringify(game);
   sceneryLayout(1200, 720, 520); seaVisitor(game.time, 1200, 520);
   assert.equal(JSON.stringify(game), before);
+});
+
+test('跑动脚印、起跳落地沙尘仅在非减少动态时产生，且不修改游戏状态', () => {
+  const ops = [];
+  const c = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, {
+    get: (target, key) => key in target ? target[key] : (...args) => { ops.push([key, ...args]); },
+    set: (target, key, value) => { target[key] = value; return true; },
+  });
+  const r = Object.assign(Object.create(Renderer.prototype), { c, width: 1200, height: 720, ground: 520, reduced: false, scenerySeed: 42 });
+  const game = new Runner({ random: () => 0.5 });
+  game.start();
+  for (let i = 0; i < 18; i++) {
+    game.update(1 / 60);
+    r.draw(game);
+  }
+  assert.ok(r.tracks.length > 0 && r.tracks.length <= 7);
+  assert.equal(r.dusts.length, 0);
+  // 起跳触发起跳沙尘。
+  game.jump();
+  game.update(1 / 60);
+  r.draw(game);
+  assert.ok(r.dusts.length > 0);
+  // 重开或开启减少动态效果时清空脚印与沙尘。
+  r.reduced = true;
+  r.draw(game);
+  assert.equal(r.tracks.length, 0);
+  assert.equal(r.dusts.length, 0);
+  // 三种障碍均可安全绘制，海鸥在跑道 ground 附近绘有淡投影。
+  ops.length = 0;
+  r.reduced = false;
+  r.obstacle({ kind: 'rock', x: 300, y: -49, w: 43, h: 49 }, 520, 2);
+  r.obstacle({ kind: 'log', x: 420, y: -35, w: 66, h: 35 }, 520, 2);
+  const beforeGull = ops.length;
+  r.obstacle({ kind: 'gull', x: 560, y: -78, w: 48, h: 22 }, 520, 2);
+  assert.ok(ops.slice(beforeGull).some(([op, , y]) => op === 'ellipse' && Math.abs(y - 522.2) < 1));
 });
