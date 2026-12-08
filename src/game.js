@@ -7,6 +7,7 @@ import { readBestScore, clearBestScore, isNewRecord } from './score.js';
 const $ = (id) => document.getElementById(id);
 const game = new Runner();
 let renderer, soundEnabled = false, audio, lastTime = 0, previousState = 'ready', loadAttempt = 0;
+let lastRenderedScore = -1, lastRenderedRecord = null, lastRenderedLocale = '';
 let storage;
 try { storage = window.localStorage; } catch { /* 隐私模式允许无存储游戏。 */ }
 const preferences = readPreferences(storage);
@@ -57,11 +58,16 @@ function clearInput() {
   game.releaseJump(); game.duck(false);
 }
 
+// 分数每 12 个世界单位才变化一次；仅在数字、纪录状态或语言改变时写 DOM，避免高刷新率下每帧白白触发样式与布局。
 function updateScore() {
-  const record = game.state !== 'ready' && isNewRecord(game.score, startingBest);
-  $('score').textContent = String(game.score).padStart(5, '0');
-  $('score').classList.toggle('new-record', record);
-  $('score').setAttribute('aria-label', t(record ? 'recordScore' : 'currentScore', { score: game.score }));
+  const score = game.score;
+  const record = game.state !== 'ready' && isNewRecord(score, startingBest);
+  if (score !== lastRenderedScore || record !== lastRenderedRecord || preferences.locale !== lastRenderedLocale) {
+    $('score').textContent = String(score).padStart(5, '0');
+    $('score').classList.toggle('new-record', record);
+    $('score').setAttribute('aria-label', t(record ? 'recordScore' : 'currentScore', { score }));
+    lastRenderedScore = score; lastRenderedRecord = record; lastRenderedLocale = preferences.locale;
+  }
   if (record && !wasRecord && game.state === 'running') announce('announceRecord');
   wasRecord = record;
 }

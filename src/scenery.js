@@ -17,7 +17,32 @@ const pebblePalette = [
 ];
 const FOREGROUND_SPEED = 0.22;
 const sandPatternCache = new WeakMap();
+const gradientCache = new WeakMap();
+const palmSpriteCache = new Map();
 let sandGrainCanvas = null;
+let cachedBeachKey = '';
+let cachedBeachItems = null;
+let cachedBeachStrip = null;
+
+function getRenderScale(c) {
+  if (typeof document === 'undefined' || typeof c?.getTransform !== 'function') return 0;
+  const m = c.getTransform();
+  return Math.max(0.5, Math.min(4, Math.hypot(m.a, m.b)));
+}
+
+function getLinearGradient(c, key, y0, y1, stops) {
+  let map = gradientCache.get(c);
+  if (!map) { map = new Map(); gradientCache.set(c, map); }
+  const fullKey = `${key}|${y0.toFixed(1)}|${y1.toFixed(1)}`;
+  let grad = map.get(fullKey);
+  if (!grad) {
+    if (map.size > 48) map.clear();
+    grad = c.createLinearGradient(0, y0, 0, y1);
+    for (const [offset, color] of stops) grad.addColorStop(offset, color);
+    map.set(fullKey, grad);
+  }
+  return grad;
+}
 
 function getSandGrainPattern(c) {
   if (typeof document === 'undefined' || typeof c?.createPattern !== 'function') return null;
@@ -72,37 +97,45 @@ export function tideState(time = 0, reduced = false) {
 
 export function sceneryLayout(width, height, ground, distance = 0, reduced = false, seed = 0) {
   const sand = height - ground;
-  const kinds = ['starfish', 'shell', 'conch', 'pebble'];
-  const count = sand > 80 ? Math.min(20, Math.max(8, Math.ceil(width / 82))) : 0;
-  const beachItems = Array.from({ length: count }, (_, i) => {
-    const random = (salt) => fraction(seed + i * 17 + salt);
-    // 四个为一组内做确定性打乱，既随种子变化，又能确保海岸四件套均衡错落不扎堆。
-    const block = Math.floor(i / 4);
-    const shift = Math.floor(fraction(seed + block * 29 + 5) * 4);
-    const kind = kinds[(i + shift) % 4];
-    const pebble = kind === 'pebble';
-    const conch = kind === 'conch';
-    const radius = pebble ? 5.2 + random(3) * 3.0 : conch ? 7.2 + random(3) * 3.4 : 7.4 + random(3) * 4.2;
-    const palette = pebble ? pebblePalette : beachPalette;
-    const [color, stroke, highlight] = palette[Math.floor(random(41) * palette.length)];
-    // 按列均匀散布再微扰，避免前景扎堆成团或把底部按钮区挤满。
-    const slotX = ((i + 0.22 + random(7) * 0.56) / count) * width;
-    const usableY = Math.max(0, sand - 72 - radius * 2);
-    const yRatio = 0.08 + random(11) * 0.84;
-    const y = ground + 48 + radius + yRatio * usableY;
-    const bottomSoften = yRatio > 0.72 ? 0.82 : 1;
-    return {
-      kind,
-      x: slotX,
-      y,
-      radius,
-      tilt: random(31) * Math.PI * 2,
-      opacity: Number(((0.48 + random(23) * 0.12) * bottomSoften).toFixed(3)),
-      color,
-      stroke,
-      highlight,
-    };
-  });
+  const beachKey = `${width}|${height}|${ground}|${seed}`;
+  let beachItems;
+  if (beachKey === cachedBeachKey && cachedBeachItems) {
+    beachItems = cachedBeachItems;
+  } else {
+    const kinds = ['starfish', 'shell', 'conch', 'pebble'];
+    const count = sand > 80 ? Math.min(20, Math.max(8, Math.ceil(width / 82))) : 0;
+    beachItems = Array.from({ length: count }, (_, i) => {
+      const random = (salt) => fraction(seed + i * 17 + salt);
+      // 四个为一组内做确定性打乱，既随种子变化，又能确保海岸四件套均衡错落不扎堆。
+      const block = Math.floor(i / 4);
+      const shift = Math.floor(fraction(seed + block * 29 + 5) * 4);
+      const kind = kinds[(i + shift) % 4];
+      const pebble = kind === 'pebble';
+      const conch = kind === 'conch';
+      const radius = pebble ? 5.2 + random(3) * 3.0 : conch ? 7.2 + random(3) * 3.4 : 7.4 + random(3) * 4.2;
+      const palette = pebble ? pebblePalette : beachPalette;
+      const [color, stroke, highlight] = palette[Math.floor(random(41) * palette.length)];
+      // 按列均匀散布再微扰，避免前景扎堆成团或把底部按钮区挤满。
+      const slotX = ((i + 0.22 + random(7) * 0.56) / count) * width;
+      const usableY = Math.max(0, sand - 72 - radius * 2);
+      const yRatio = 0.08 + random(11) * 0.84;
+      const y = ground + 48 + radius + yRatio * usableY;
+      const bottomSoften = yRatio > 0.72 ? 0.82 : 1;
+      return {
+        kind,
+        x: slotX,
+        y,
+        radius,
+        tilt: random(31) * Math.PI * 2,
+        opacity: Number(((0.48 + random(23) * 0.12) * bottomSoften).toFixed(3)),
+        color,
+        stroke,
+        highlight,
+      };
+    });
+    cachedBeachKey = beachKey;
+    cachedBeachItems = beachItems;
+  }
   // 固定世界位置，相隔 1250 单位；只用行进距离投影，不在视口内循环瞬移。
   const offset = reduced ? 0 : distance * 0.18;
   const palms = [];
@@ -243,7 +276,40 @@ function palmFrond(c, reach, tip, arch, color) {
   c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(mid, arch, reach, tip); c.stroke();
 }
 
+function getPalmSprite(leanDir, h, scale) {
+  const hKey = Math.round(h * 2) / 2;
+  const sKey = Math.round(scale * 4) / 4;
+  const key = `${leanDir}|${hKey}|${sKey}`;
+  if (palmSpriteCache.has(key)) return palmSpriteCache.get(key);
+  if (palmSpriteCache.size > 16) palmSpriteCache.clear();
+  // 树冠和右侧树影的局部包围盒（单位：h）。
+  const left = 1.05 * hKey, right = 1.05 * hKey, top = 1.48 * hKey, bottom = 0.12 * hKey;
+  const logicalW = left + right, logicalH = top + bottom;
+  const off = document.createElement('canvas');
+  off.width = Math.ceil(logicalW * sKey);
+  off.height = Math.ceil(logicalH * sKey);
+  const g = off.getContext('2d');
+  if (!g) return null;
+  g.setTransform(sKey, 0, 0, sKey, 0, 0);
+  drawPalmVector(g, { id: leanDir < 0 ? 1 : 0, x: left, y: top, h: hKey });
+  const sprite = { canvas: off, left, top, width: logicalW, height: logicalH };
+  palmSpriteCache.set(key, sprite);
+  return sprite;
+}
+
 function palm(c, tree) {
+  const scale = getRenderScale(c);
+  if (scale) {
+    const sprite = getPalmSprite(tree.id % 2 ? -1 : 1, tree.h, scale);
+    if (sprite) {
+      c.drawImage(sprite.canvas, tree.x - sprite.left, tree.y - sprite.top, sprite.width, sprite.height);
+      return;
+    }
+  }
+  drawPalmVector(c, tree);
+}
+
+function drawPalmVector(c, tree) {
   const leanDir = tree.id % 2 ? -1 : 1;
   // 先在未翻转坐标系绘制统一左上光源的右下顺光树影，落在后排干沙，不侵入跑道判断带。
   c.save();
@@ -560,9 +626,8 @@ function drawSkyFlocks(c, width, ground, time, seed, reduced) {
 }
 
 function wash(c, width, top, bottom, from, to) {
-  const paint = c.createLinearGradient(0, top, 0, bottom);
-  paint.addColorStop(0, from); paint.addColorStop(1, to);
-  c.fillStyle = paint; c.fillRect(0, top, width, bottom - top);
+  c.fillStyle = getLinearGradient(c, `w:${from}:${to}`, top, bottom, [[0, from], [1, to]]);
+  c.fillRect(0, top, width, bottom - top);
 }
 
 // 岬角和灯塔用同一组局部坐标绘制，随地平线缓慢移动。
@@ -654,12 +719,12 @@ function drawShore(c, width, ground, depth, drift, time = 0, reduced = false) {
   }
 
   // 2. 深暖焦糖湿沙区：用连续柔渐变晕染过渡到浅蜜干沙，彻底消除生硬色带阶梯。
-  const wetGrad = c.createLinearGradient(0, baseline - 2 * scale, 0, baseline + 22 * scale);
-  wetGrad.addColorStop(0, '#c69f6e');
-  wetGrad.addColorStop(0.42, '#d5b384');
-  wetGrad.addColorStop(0.76, '#e7cca0');
-  wetGrad.addColorStop(1, '#f3e1bd');
-  c.fillStyle = wetGrad;
+  c.fillStyle = getLinearGradient(c, 'wet', baseline - 2 * scale, baseline + 22 * scale, [
+    [0, '#c69f6e'],
+    [0.42, '#d5b384'],
+    [0.76, '#e7cca0'],
+    [1, '#f3e1bd'],
+  ]);
   c.beginPath();
   c.moveTo(-step, ground + 2);
   for (let x = -step; x <= width + step; x += step) {
@@ -723,11 +788,11 @@ function drawShore(c, width, ground, depth, drift, time = 0, reduced = false) {
   c.restore();
 
   // 5. 主拍岸浅水舌（海侧顺着浅滩波线无缝衔接）与双层蕾丝白沫浪尖。
-  const washGrad = c.createLinearGradient(0, baseline - 11 * scale, 0, baseline + 10 * scale);
-  washGrad.addColorStop(0, '#9ed7cd');
-  washGrad.addColorStop(0.65, '#bae8df');
-  washGrad.addColorStop(1, '#d9f4eb');
-  c.fillStyle = washGrad;
+  c.fillStyle = getLinearGradient(c, 'wash', baseline - 11 * scale, baseline + 10 * scale, [
+    [0, '#9ed7cd'],
+    [0.65, '#bae8df'],
+    [1, '#d9f4eb'],
+  ]);
   c.beginPath();
   for (let x = -step; x <= width + step; x += step) {
     const y = sampleWave(x, -9.5, 0.45, 0.85);
@@ -1004,32 +1069,52 @@ function drawBeachItem(c, item, x, buryColor) {
   c.restore();
 }
 
+function getBeachItemsStrip(items, width, ground, sandTop, sandSpan, fgHeight, scale) {
+  const sKey = Math.round(scale * 4) / 4;
+  const itemSpan = width + 48;
+  const key = `${cachedBeachKey}|${width}|${sandTop}|${fgHeight}|${sKey}`;
+  if (cachedBeachStrip?.key === key && cachedBeachStrip.items === items) return cachedBeachStrip;
+  const off = document.createElement('canvas');
+  off.width = Math.ceil(itemSpan * sKey);
+  off.height = Math.ceil(fgHeight * sKey);
+  const g = off.getContext('2d');
+  if (!g) return null;
+  g.setTransform(sKey, 0, 0, sKey, 0, -sandTop * sKey);
+  for (const item of items) {
+    const depthRatio = Math.max(0, Math.min(1, (item.y - ground) / sandSpan));
+    const buryColor = depthRatio > 0.65 ? '#e2c492' : '#ecd4a6';
+    const baseX = ((item.x % itemSpan) + itemSpan) % itemSpan;
+    drawBeachItem(g, item, baseX, buryColor);
+    if (baseX < 28) drawBeachItem(g, item, baseX + itemSpan, buryColor);
+    else if (baseX > itemSpan - 28) drawBeachItem(g, item, baseX - itemSpan, buryColor);
+  }
+  cachedBeachStrip = { key, items, canvas: off, span: itemSpan, height: fgHeight };
+  return cachedBeachStrip;
+}
+
 export function drawSand(c, layout, width, distance, reduced) {
   const ground = layout.sandTop - 48;
   const sandSpan = Math.max(1, layout.height - ground);
 
   // 1. 温润浅蜜金沙多层自然渐变：跑道带清爽明亮，越靠近前景底部微沉柔和，自然托起奶油明信片卡片。
-  const sandGrad = c.createLinearGradient(0, ground - 2, 0, layout.height);
-  sandGrad.addColorStop(0, '#f3e1bd');
-  sandGrad.addColorStop(0.2, '#f0dbb5');
-  sandGrad.addColorStop(0.58, '#ead0a2');
-  sandGrad.addColorStop(1, '#dfc08d');
-  c.fillStyle = sandGrad;
+  c.fillStyle = getLinearGradient(c, 'sand', ground - 2, layout.height, [
+    [0, '#f3e1bd'],
+    [0.2, '#f0dbb5'],
+    [0.58, '#ead0a2'],
+    [1, '#dfc08d'],
+  ]);
   c.fillRect(0, ground - 2, width, sandSpan + 2);
 
   const fgOffset = reduced ? 0 : distance * FOREGROUND_SPEED;
 
-  // 2. 极轻的绘本细沙颗粒纹理（离屏瓦片一次生成，跟随前景缓移，60fps 无闪屏）。
+  // 2. 极轻的绘本细沙颗粒纹理（离屏瓦片一次生成，跟随前景缓移，通过精确起止坐标避免整屏 clip）。
   const grain = getSandGrainPattern(c);
   if (grain) {
     c.save();
-    c.beginPath();
-    c.rect(0, ground - 2, width, sandSpan + 2);
-    c.clip();
     const shiftX = -((fgOffset % 160 + 160) % 160);
     c.translate(shiftX, ground - 2);
     c.fillStyle = grain;
-    c.fillRect(-160, 0, width + 320, sandSpan + 2);
+    c.fillRect(-shiftX, 0, width, sandSpan + 2);
     c.restore();
   }
 
@@ -1081,11 +1166,11 @@ export function drawSand(c, layout, width, distance, reduced) {
       + Math.sin((x + fgOffset) / (d.freq * 0.49) + d.phase * 1.6) * (d.amp * 0.32);
 
     // 沙坡向阳柔光：上下均羽化至透明，在坡中段轻柔明亮，不在脊线处生硬截断。
-    const lightGrad = c.createLinearGradient(0, cy - d.span, 0, cy + d.amp * 1.1);
-    lightGrad.addColorStop(0, 'rgba(255, 250, 234, 0)');
-    lightGrad.addColorStop(0.62, `rgba(255, 250, 234, ${d.lightAlpha.toFixed(3)})`);
-    lightGrad.addColorStop(1, 'rgba(255, 250, 234, 0)');
-    c.fillStyle = lightGrad;
+    c.fillStyle = getLinearGradient(c, `dl:${d.lightAlpha}`, cy - d.span, cy + d.amp * 1.1, [
+      [0, 'rgba(255, 250, 234, 0)'],
+      [0.62, `rgba(255, 250, 234, ${d.lightAlpha.toFixed(3)})`],
+      [1, 'rgba(255, 250, 234, 0)'],
+    ]);
     c.beginPath();
     c.moveTo(-20, cy - d.span);
     for (let x = -20; x <= width + 20; x += 24) c.lineTo(x, ridgeY(x) + 4);
@@ -1094,12 +1179,12 @@ export function drawSand(c, layout, width, distance, reduced) {
     c.fill();
 
     // 沙坡背光暖影：从脊线柔滑渐强再完全融入底沙，消除明暗折线。
-    const shadeGrad = c.createLinearGradient(0, cy - d.amp * 0.6, 0, cy + d.span * 1.2);
-    shadeGrad.addColorStop(0, 'rgba(174, 132, 78, 0)');
-    shadeGrad.addColorStop(0.28, `rgba(174, 132, 78, ${d.darkAlpha.toFixed(3)})`);
-    shadeGrad.addColorStop(0.66, `rgba(174, 132, 78, ${(d.darkAlpha * 0.42).toFixed(3)})`);
-    shadeGrad.addColorStop(1, 'rgba(174, 132, 78, 0)');
-    c.fillStyle = shadeGrad;
+    c.fillStyle = getLinearGradient(c, `ds:${d.darkAlpha}`, cy - d.amp * 0.6, cy + d.span * 1.2, [
+      [0, 'rgba(174, 132, 78, 0)'],
+      [0.28, `rgba(174, 132, 78, ${d.darkAlpha.toFixed(3)})`],
+      [0.66, `rgba(174, 132, 78, ${(d.darkAlpha * 0.42).toFixed(3)})`],
+      [1, 'rgba(174, 132, 78, 0)'],
+    ]);
     c.beginPath();
     for (let x = -20; x <= width + 20; x += 24) {
       const y = ridgeY(x) - 3;
@@ -1132,13 +1217,26 @@ export function drawSand(c, layout, width, distance, reduced) {
     c.fill();
   }
 
-  // 半埋海岸四件套（与沙丘和风纹严格同速 fgOffset 滚动，不错位打滑）。
+  // 半埋海岸四件套（与沙丘和风纹严格同速 fgOffset 滚动，浏览器环境走离屏长条缓存减少每帧矢量重绘）。
   const itemSpan = width + 48;
-  for (const item of layout.beachItems) {
-    const x = ((item.x - fgOffset) % itemSpan + itemSpan) % itemSpan - 24;
-    const depthRatio = Math.max(0, Math.min(1, (item.y - ground) / sandSpan));
-    const buryColor = depthRatio > 0.65 ? '#e2c492' : '#ecd4a6';
-    drawBeachItem(c, item, x, buryColor);
+  const scale = getRenderScale(c);
+  const strip = scale && layout.beachItems.length
+    ? getBeachItemsStrip(layout.beachItems, width, ground, layout.sandTop, sandSpan, fgHeight, scale)
+    : null;
+  if (strip) {
+    const shift = ((fgOffset % itemSpan) + itemSpan) % itemSpan;
+    const x1 = -shift - 24;
+    c.drawImage(strip.canvas, x1, layout.sandTop, strip.span, strip.height);
+    if (x1 + strip.span < width) {
+      c.drawImage(strip.canvas, x1 + strip.span, layout.sandTop, strip.span, strip.height);
+    }
+  } else {
+    for (const item of layout.beachItems) {
+      const x = ((item.x - fgOffset) % itemSpan + itemSpan) % itemSpan - 24;
+      const depthRatio = Math.max(0, Math.min(1, (item.y - ground) / sandSpan));
+      const buryColor = depthRatio > 0.65 ? '#e2c492' : '#ecd4a6';
+      drawBeachItem(c, item, x, buryColor);
+    }
   }
   c.restore();
 }

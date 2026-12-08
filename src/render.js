@@ -58,9 +58,10 @@ export function drawPixelAvatar(canvas, theme = 'dark') {
 export class Renderer {
   constructor(canvas, sprite, runSprite) {
     this.canvas = canvas;
-    this.c = canvas.getContext('2d');
+    this.c = canvas.getContext('2d', { alpha: false });
     this.sprite = sprite;
     this.runSprite = runSprite;
+    this.obstacleSprites = null;
     this.resetScenery();
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.resize();
@@ -89,10 +90,36 @@ export class Renderer {
     this.height = h / this.scale;
     this.ground = this.height * (h < 500 ? 0.77 : 0.72);
     const dpr = Math.min(devicePixelRatio || 1, 2);
+    this.pixelScale = dpr * this.scale;
+    this.obstacleSprites = null;
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
-    this.c.setTransform(dpr * this.scale, 0, 0, dpr * this.scale, 0, 0);
+    this.c.setTransform(this.pixelScale, 0, 0, this.pixelScale, 0, 0);
     this.c.imageSmoothingEnabled = true;
+  }
+
+  getStaticObstacleSprite(kind) {
+    if (typeof document === 'undefined' || !this.pixelScale) return null;
+    this.obstacleSprites ??= new Map();
+    if (this.obstacleSprites.has(kind)) return this.obstacleSprites.get(kind);
+    // 礁石与浮木外形完全静态，按当前渲染倍率预光栅化一次（含贴地顺光阴影），每帧直接 drawImage。
+    const isLog = kind === 'log';
+    const w = isLog ? 66 : 43;
+    const h = isLog ? 35 : 49;
+    const padLeft = 10, padRight = 16, padTop = 6, padBottom = 10;
+    const logicalW = w + padLeft + padRight;
+    const logicalH = h + padTop + padBottom;
+    const scale = this.pixelScale;
+    const off = document.createElement('canvas');
+    off.width = Math.ceil(logicalW * scale);
+    off.height = Math.ceil(logicalH * scale);
+    const ctx = off.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    this.drawObstacleVector(ctx, { kind, x: padLeft, y: -h, w, h }, padTop + h, 0);
+    const entry = { canvas: off, offsetX: -padLeft, offsetY: -padTop, width: logicalW, height: logicalH };
+    this.obstacleSprites.set(kind, entry);
+    return entry;
   }
 
   cloud(x, y, size) {
@@ -273,7 +300,18 @@ export class Renderer {
   }
 
   obstacle(o, ground, time) {
-    const c = this.c, x = o.x, y = ground + o.y;
+    if (o.kind !== 'gull') {
+      const sprite = this.getStaticObstacleSprite(o.kind);
+      if (sprite) {
+        this.c.drawImage(sprite.canvas, o.x + sprite.offsetX, ground + o.y + sprite.offsetY, sprite.width, sprite.height);
+        return;
+      }
+    }
+    this.drawObstacleVector(this.c, o, ground, time);
+  }
+
+  drawObstacleVector(c, o, ground, time) {
+    const x = o.x, y = ground + o.y;
     const flap = Math.sin(time * 11.5);
     if (o.kind === 'gull') {
       // 海鸥正下方沙地的淡淡椭圆投影，帮助直观判断飞行位置与时机。
