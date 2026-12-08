@@ -176,7 +176,7 @@ export class Renderer {
           d.vy += 155 * dt;
         }
       }
-      while (this.tracks.length && 105 - (this.tracks[0].worldX - distance) > 136) this.tracks.shift();
+      while (this.tracks.length && 105 - (this.tracks[0].worldX - distance) > 96) this.tracks.shift();
     }
 
     this.lastDistance = distance;
@@ -188,16 +188,28 @@ export class Renderer {
     if (!this.tracks?.length || this.reduced) return;
     const c = this.c;
     c.save();
+    // 仅在角色脚后短短距离内留下一两枚轻柔月牙沙窝，迅速随细沙抹平，避免拉成长条虚线感。
     for (const track of this.tracks) {
       const sx = track.worldX - distance;
       const behind = 105 - sx;
-      if (behind < 4 || behind > 136) continue;
-      const fade = Math.max(0, 1 - behind / 136);
-      const y = ground + 2 + track.dy;
-      c.fillStyle = `rgba(154, 126, 84, ${(0.28 * fade * fade).toFixed(3)})`;
-      c.beginPath(); c.ellipse(sx, y, 4.6, 1.65, -0.08, 0, Math.PI * 2); c.fill();
-      c.fillStyle = `rgba(255, 249, 232, ${(0.34 * fade * fade).toFixed(3)})`;
-      c.beginPath(); c.ellipse(sx + 0.8, y + 0.9, 3.4, 0.85, -0.08, 0, Math.PI * 2); c.fill();
+      if (behind < 6 || behind > 96) continue;
+      const fade = Math.max(0, 1 - behind / 96);
+      const alpha = fade * fade * fade;
+      const y = ground + 2.4 + track.dy;
+      c.fillStyle = `rgba(154, 118, 70, ${(0.22 * alpha).toFixed(3)})`;
+      c.beginPath();
+      c.moveTo(sx - 4.2, y + 0.2);
+      c.quadraticCurveTo(sx - 0.6, y - 1.5, sx + 3.8, y + 0.1);
+      c.quadraticCurveTo(sx + 0.2, y + 1.4, sx - 4.2, y + 0.2);
+      c.closePath();
+      c.fill();
+      c.fillStyle = `rgba(255, 249, 232, ${(0.34 * alpha).toFixed(3)})`;
+      c.beginPath();
+      c.moveTo(sx - 3.2, y + 1.1);
+      c.quadraticCurveTo(sx + 0.4, y + 2.2, sx + 3.6, y + 0.8);
+      c.quadraticCurveTo(sx + 0.2, y + 1.3, sx - 3.2, y + 1.1);
+      c.closePath();
+      c.fill();
     }
     c.restore();
   }
@@ -208,13 +220,13 @@ export class Renderer {
     c.save();
     for (const d of this.dusts) {
       const progress = Math.min(1, d.age / d.life);
-      const alpha = (1 - progress) * (1 - progress) * 0.65;
-      const radius = d.r * (0.85 + progress * 0.75);
+      const alpha = (1 - progress) * (1 - progress) * 0.74;
+      const radius = d.r * (0.9 + progress * 0.8);
       c.globalAlpha = alpha;
-      c.fillStyle = '#f3e4c6';
+      c.fillStyle = '#f7e6c4';
       c.beginPath(); c.arc(d.x, d.y, radius, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = 'rgba(182, 152, 108, 0.45)';
-      c.lineWidth = 0.7;
+      c.strokeStyle = 'rgba(172, 134, 84, 0.48)';
+      c.lineWidth = 0.75;
       c.stroke();
     }
     c.restore();
@@ -324,13 +336,13 @@ export class Renderer {
       c.beginPath();
       c.moveTo(-1, 48.5); c.lineTo(1.5, 38.5); c.lineTo(7, 35.5); c.lineTo(12.5, 41); c.lineTo(13.5, 48.5); c.closePath();
       c.stroke();
-      // 底部微微隆起的沙堆轻轻包住岩脚，消解贴纸感。
-      c.fillStyle = '#eddbb9';
+      // 底部微微隆起的沙堆轻轻包住岩脚，同步新蜜金干沙色以消解贴纸感。
+      c.fillStyle = '#f2deba';
       c.beginPath();
       c.moveTo(-3.5, 50.5); c.quadraticCurveTo(5, 46.2, 15.5, 48.6);
       c.quadraticCurveTo(26, 46.4, 36.5, 48.4); c.quadraticCurveTo(42, 47.4, 44.5, 50.6);
       c.quadraticCurveTo(22, 52.2, -3.5, 50.5); c.fill();
-      c.strokeStyle = 'rgba(166, 138, 96, 0.34)'; c.lineWidth = 1;
+      c.strokeStyle = 'rgba(164, 128, 80, 0.36)'; c.lineWidth = 1;
       c.beginPath();
       c.moveTo(-1, 49.5); c.quadraticCurveTo(11, 47.5, 22, 49); c.quadraticCurveTo(33, 47.5, 42.5, 49.6);
       c.stroke();
@@ -414,13 +426,13 @@ export class Renderer {
       c.strokeStyle = '#533b2d'; c.lineWidth = 1.35;
       c.beginPath(); c.ellipse(55.5, 19.6, 8.5, 13.7, 0, 0, Math.PI * 2); c.stroke();
 
-      // 底部微微隆起的沙埂包住漂流木底缘，呈现搁浅嵌沙感。
-      c.fillStyle = '#eddbb9';
+      // 底部微微隆起的沙埂包住漂流木底缘，与新浅蜜干沙自然衔接呈现搁浅嵌沙感。
+      c.fillStyle = '#f2deba';
       c.beginPath();
       c.moveTo(2, 35.5); c.quadraticCurveTo(14, 31.8, 28, 33.8);
       c.quadraticCurveTo(43, 31.9, 55, 33.8); c.quadraticCurveTo(60, 32.8, 63.5, 35.4);
       c.quadraticCurveTo(34, 37.2, 2, 35.5); c.fill();
-      c.strokeStyle = 'rgba(166, 138, 96, 0.32)'; c.lineWidth = 1;
+      c.strokeStyle = 'rgba(164, 128, 80, 0.35)'; c.lineWidth = 1;
       c.beginPath();
       c.moveTo(5, 34.4); c.quadraticCurveTo(20, 32.6, 35, 34.2); c.quadraticCurveTo(49, 32.8, 61, 34.6);
       c.stroke();

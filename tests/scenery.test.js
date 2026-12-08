@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sceneryLayout, seaVisitor, drawPalms, seaWaves, skyFlocks, seaSplashes } from '../src/scenery.js';
+import { sceneryLayout, seaVisitor, drawPalms, seaWaves, skyFlocks, seaSplashes, tideState, shoreBounds } from '../src/scenery.js';
 import { Runner } from '../src/engine.js';
 import { Renderer } from '../src/render.js';
 
@@ -26,17 +26,34 @@ test('沙滩小物位于跑道下方，椰树从沙地表面向上生长', () =>
     assert.ok(layout.palms.every((p) => p.y > ground - 18 && p.y + p.h * 0.053 < ground && p.y - p.h < p.y));
   }
 });
-test('海星和贝壳使用独立种子随机分布，同一种子跨帧保持稳定', () => {
+test('海边四件套使用独立种子分布，含自然海岸配色且同一种子跨帧保持稳定', () => {
   const a = sceneryLayout(1200, 720, 520, 0, false, 123);
   const b = sceneryLayout(1200, 720, 520, 0, false, 456);
   assert.deepEqual(a.beachItems, sceneryLayout(1200, 720, 520, 0, false, 123).beachItems);
   assert.notDeepEqual(a.beachItems, b.beachItems);
-  assert.deepEqual(new Set(a.beachItems.map((item) => item.kind)), new Set(['starfish', 'shell']));
-  assert.ok(a.beachItems.every((item) => item.opacity >= 0.32 && item.opacity <= 0.44));
-  assert.ok(new Set(a.beachItems.map((item) => item.color)).size >= 3);
-  assert.ok(a.beachItems.every((item) => /^#[0-9a-f]{6}$/.test(item.color) && /^#[0-9a-f]{6}$/.test(item.stroke)));
+  assert.deepEqual(new Set(a.beachItems.map((item) => item.kind)), new Set(['starfish', 'shell', 'conch', 'pebble']));
+  assert.ok(a.beachItems.every((item) => item.opacity >= 0.35 && item.opacity <= 0.62));
+  assert.ok(new Set(a.beachItems.map((item) => item.color)).size >= 4);
+  assert.ok(a.beachItems.every((item) => /^#[0-9a-f]{6}$/.test(item.color) && /^#[0-9a-f]{6}$/.test(item.stroke) && /^#[0-9a-f]{6}$/.test(item.highlight)));
+  // 不再出现突兀的紫色小物，且前景沙丘与小物共享统一中慢滚动速度。
+  assert.ok(a.beachItems.every((item) => item.color !== '#ad97c1'));
+  assert.ok(a.foregroundSpeed > 0.15 && a.foregroundSpeed < 0.35);
   assert.deepEqual(a.beachItems, sceneryLayout(1200, 720, 520, 500, false, 123).beachItems);
   assert.deepEqual(a.palms, b.palms);
+});
+test('慢呼吸拍岸潮汐始终停在跑道后方，减少动态效果时定格', () => {
+  const low = tideState(0, false);
+  const high = tideState(1.65, false);
+  assert.ok(high.advance > low.advance);
+  assert.ok(low.glintOpacity > high.glintOpacity);
+  assert.deepEqual(tideState(0, true), tideState(3.2, true));
+  for (const [ground, depth] of [[520, 197], [935, 355], [230, 165], [180, 90]]) {
+    for (let time = 0; time < 7; time += 0.5) {
+      const bounds = shoreBounds(ground, depth, time, false);
+      assert.ok(bounds.maxFoamY < ground - 10, `浪尖 ${bounds.maxFoamY} 必须停在跑道 ${ground} 后方`);
+      assert.ok(bounds.maxWetSandY < ground - 5, `湿沙边 ${bounds.maxWetSandY} 必须停在跑道 ${ground} 后方`);
+    }
+  }
 });
 test('椰树始终以固定透明度绘制，不因玩家或障碍接近消失', () => {
   const draw = (foreground) => {
@@ -210,7 +227,7 @@ test('跑动脚印、起跳落地沙尘仅在非减少动态时产生，且不�
     game.update(1 / 60);
     r.draw(game);
   }
-  assert.ok(r.tracks.length > 0 && r.tracks.length <= 7);
+  assert.ok(r.tracks.length > 0 && r.tracks.length <= 5);
   assert.equal(r.dusts.length, 0);
   // 起跳触发起跳沙尘。
   game.jump();
