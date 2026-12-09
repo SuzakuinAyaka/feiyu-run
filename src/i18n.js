@@ -39,6 +39,8 @@ export const messages = {
     cancel: '取消', confirmReset: '确认清空', scoreCleared: '最高分已清空。',
     resetError: '清空失败，浏览器未允许修改存储，请重试。',
     currentScore: '当前分数：{score}', recordScore: '新纪录，当前分数：{score}', announceRecord: '已超过历史最高分，新纪录！',
+    postcardRecord: '新纪录！海风都为你鼓掌。', postcardPlain: '下次一定跑得更远。', recordStamp: '新纪录',
+    letterGreeting: '致来到海边的你', postmarkFrom: '寄自海岸', stampCaption: '海岸',
   },
   en: {
     title: 'Feiyu Run', pageTitle: 'Feiyu Run · A seaside runner',
@@ -80,6 +82,8 @@ export const messages = {
     cancel: 'Cancel', confirmReset: 'Clear score', scoreCleared: 'Best score cleared.',
     resetError: 'Could not clear the score. Browser storage could not be updated. Please try again.',
     currentScore: 'Current score: {score}', recordScore: 'New record! Current score: {score}', announceRecord: 'You beat your best score. A new record!',
+    postcardRecord: 'New record! Even the sea breeze is cheering.', postcardPlain: 'Next time you’ll run even farther.', recordStamp: 'New record',
+    letterGreeting: 'To our guest by the sea', postmarkFrom: 'FROM THE COAST', stampCaption: 'THE COAST',
   },
 };
 

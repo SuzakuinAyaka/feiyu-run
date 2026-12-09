@@ -104,11 +104,21 @@ function updateUI() {
   document.querySelector('meta[name="theme-color"]').content = state === 'ready' ? preferences.theme === 'dark' ? '#202124' : '#ffffff' : '#eaf5fa';
   updateScore();
   $('best').textContent = String(best).padStart(5, '0');
-  $('overlay-title').textContent = t(state === 'over' ? 'overTitle' : 'pausedTitle');
-  $('overlay-note').textContent = t(state === 'over' ? 'overNote' : 'pausedNote', { score: game.score });
-  $('continue').textContent = t(state === 'over' ? 'again' : 'continue');
+  const over = state === 'over';
+  const record = over && isNewRecord(game.score, startingBest);
+  $('overlay-title').textContent = t(over ? 'overTitle' : 'pausedTitle');
+  $('overlay-note').textContent = t(over ? 'overNote' : 'pausedNote', { score: game.score });
+  // 结束时才在明信片上写下留言，破纪录再加一枚红章；留言在更新前先清空，暂停时不残留。
+  $('overlay-message').textContent = over ? t(record ? 'postcardRecord' : 'postcardPlain') : '';
+  $('overlay-message').hidden = !over;
+  $('record-stamp').hidden = !record;
+  $('continue').textContent = t(over ? 'again' : 'continue');
   if (state !== previousState) {
-    if (state === 'over') {
+    if (over) {
+      // 邮戳只认寄出当天，跨午夜结束也不改写。
+      const sent = new Date();
+      $('postmark-year').textContent = String(sent.getFullYear());
+      $('postmark-day').textContent = `${String(sent.getMonth() + 1).padStart(2, '0')}.${String(sent.getDate()).padStart(2, '0')}`;
       best = Math.max(best, game.score);
       try { localStorage.setItem('feiyu-run.best', String(best)); } catch { /* 本次会话仍记录最高分。 */ }
       $('best').textContent = String(best).padStart(5, '0');
