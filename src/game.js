@@ -380,7 +380,7 @@ function frame(time) {
   if (renderer && (game.state === 'entering' || game.state === 'running')) {
     const dt = lastTime ? (time - lastTime) / 1000 : 0;
     const wasEntering = game.state === 'entering';
-    game.update(dt);
+    if (game.update(dt)) tone(640);
     if (wasEntering) {
       const progress = 1 - game.entranceRemaining / 3;
       document.body.style.setProperty('--arrival-progress', String(progress * progress * (3 - 2 * progress)));

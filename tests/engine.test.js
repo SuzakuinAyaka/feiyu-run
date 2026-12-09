@@ -57,6 +57,63 @@ test('按住跳跃比松开跳得更高，空中不能二段跳', () => {
   step(held, 0.24); step(tap, 0.24); assert.ok(held.player.y < tap.player.y - 15);
   step(held, 0.9); assert.equal(held.player.y, 0);
 });
+
+function prepareLanding(options, airborneTime = 0.4) {
+  const g = fresh();
+  g.start(options);
+  g.jump();
+  g.releaseJump();
+  step(g, airborneTime);
+  assert.ok(g.player.y < 0 && g.player.vy > 0);
+  return g;
+}
+
+test('落地前轻点的第二跳在触地时起跳，只执行一次且保留短跳', () => {
+  for (const entrance of [false, true]) {
+    // 短跳在第 55 帧触地，第 43 帧按键正好提前 100 毫秒。
+    const g = prepareLanding({ entrance }, 43 / 120);
+    const height = g.player.y;
+    assert.equal(g.jump(), false);
+    g.releaseJump();
+    assert.equal(g.player.y, height);
+    assert.ok(g.player.vy > 0);
+
+    let launchSpeed;
+    for (let frame = 0; frame < 12; frame++) {
+      if (g.update(1 / 120)) { launchSpeed = g.player.vy; break; }
+    }
+    assert.equal(g.player.y, 0);
+    assert.equal(launchSpeed, -470);
+    step(g, 0.6);
+    assert.equal(g.player.y, 0);
+    assert.equal(g.player.vy, 0);
+  }
+});
+
+test('落地前按住的第二跳保留长跳，持续按住只跳一次', () => {
+  const g = prepareLanding();
+  g.jump();
+  step(g, 0.12);
+  assert.ok(g.player.y < 0 && g.player.vy < 0 && g.player.holding);
+  step(g, 0.95);
+  assert.equal(g.player.y, 0);
+  assert.equal(g.player.vy, 0);
+});
+
+test('过早的按键、暂停和下蹲都会清除尚未触发的跳跃', () => {
+  const tooSoon = prepareLanding(undefined, 42 / 120);
+  tooSoon.jump(); step(tooSoon, 0.15);
+  assert.equal(tooSoon.player.vy, 0);
+
+  const paused = prepareLanding(); paused.jump(); paused.pause(); paused.resume();
+  step(paused, 0.15);
+  assert.equal(paused.player.vy, 0);
+
+  const ducked = prepareLanding(); ducked.jump(); ducked.duck(true); ducked.duck(false);
+  step(ducked, 0.15);
+  assert.equal(ducked.player.vy, 0);
+});
+
 test('下蹲缩小碰撞盒且不能同时起跳', () => {
   const g = fresh(); g.start(); const standing = playerBox(g.player);
   g.duck(true); assert.ok(playerBox(g.player).h < standing.h / 1.5); assert.equal(g.jump(), false);

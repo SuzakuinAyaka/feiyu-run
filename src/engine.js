@@ -3,6 +3,7 @@ export const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.
 export const LIGHTHOUSE_DISTANCE = 8200;
 const START_SPEED = 330, ACCELERATION = 3.3, TOP_SPEED = 640;
 const PLAYER_X = 96, PLAYER_WIDTH = 34, PLAYER_FRONT = PLAYER_X + PLAYER_WIDTH;
+const JUMP_BUFFER_SECONDS = 0.1, JUMP_SPEED = -590, SHORT_JUMP_SPEED = -470;
 const LIGHTHOUSE_CLEAR_START = LIGHTHOUSE_DISTANCE - 600;
 const LIGHTHOUSE_CLEAR_END = LIGHTHOUSE_DISTANCE + 650;
 // 换动作的余量按秒计算；速度越快，两个障碍之间的沙滩越长。
@@ -54,6 +55,7 @@ export class Runner {
     this.lastPair = null;
     this.singlesSincePair = 0;
     this.player = { y: 0, vy: 0, ducking: false, holding: false };
+    this.jumpBuffer = null;
     this.obstacles = [];
   }
 
@@ -65,23 +67,34 @@ export class Runner {
   pause() {
     if (this.state !== 'running' && this.state !== 'entering') return;
     this.state = 'paused';
+    this.jumpBuffer = null;
     this.player.holding = false;
     this.player.ducking = false;
   }
   resume() { if (this.state === 'paused') this.state = this.entranceRemaining > 0 ? 'entering' : 'running'; }
   jump() {
-    if (!['running', 'entering'].includes(this.state) || this.player.y < 0 || this.player.vy < 0 || this.player.ducking) return false;
-    this.player.vy = -590;
-    this.player.holding = true;
+    if (!['running', 'entering'].includes(this.state) || this.player.ducking) return false;
+    if (this.player.y < 0 || this.player.vy < 0) {
+      this.jumpBuffer = { remaining: JUMP_BUFFER_SECONDS, held: true };
+      return false;
+    }
+    this.launchJump(true);
     return true;
   }
+  launchJump(held) {
+    this.jumpBuffer = null;
+    this.player.vy = held ? JUMP_SPEED : SHORT_JUMP_SPEED;
+    this.player.holding = held;
+  }
   releaseJump() {
+    if (this.jumpBuffer) this.jumpBuffer.held = false;
     this.player.holding = false;
-    if (this.player.vy < -470) this.player.vy = -470;
+    if (this.player.vy < SHORT_JUMP_SPEED) this.player.vy = SHORT_JUMP_SPEED;
   }
   duck(active) {
     if (!['running', 'entering'].includes(this.state)) return;
     this.player.ducking = active;
+    if (active) this.jumpBuffer = null;
     if (active && this.player.y < 0) {
       this.player.holding = false;
       this.player.vy = Math.max(300, this.player.vy);
@@ -139,17 +152,22 @@ export class Runner {
   }
 
   update(delta) {
-    if (this.state === 'entering' && Number.isFinite(delta) && delta > 0) {
+    if (!Number.isFinite(delta) || delta <= 0) return false;
+    // 返回本帧是否触发了缓冲起跳，便于在真正起跳时播放音效。
+    let bufferedJump = false;
+    if (this.state === 'entering') {
       let remaining = Math.min(delta, this.entranceRemaining, 0.05);
       while (remaining > 0) {
-        const dt = Math.min(remaining, 1 / 120); remaining -= dt; this.updatePlayer(dt);
+        const dt = Math.min(remaining, 1 / 120);
+        remaining -= dt;
+        bufferedJump = this.updatePlayer(dt) || bufferedJump;
       }
       this.entranceRemaining = Math.max(0, this.entranceRemaining - delta);
       if (this.entranceRemaining < 1e-9) { this.entranceRemaining = 0; this.state = 'running'; }
       this.entranceElapsed = 3 - this.entranceRemaining;
-      return;
+      return bufferedJump;
     }
-    if (this.state !== 'running' || !Number.isFinite(delta) || delta <= 0) return;
+    if (this.state !== 'running') return false;
     let remaining = Math.min(delta, 0.05);
     while (remaining > 0 && this.state === 'running') {
       const dt = Math.min(remaining, 1 / 120);
@@ -157,21 +175,35 @@ export class Runner {
       this.time += dt;
       this.speed = Math.min(TOP_SPEED, START_SPEED + this.time * ACCELERATION);
       this.distance += this.speed * dt;
-      this.updatePlayer(dt);
+      bufferedJump = this.updatePlayer(dt) || bufferedJump;
       for (const obstacle of this.obstacles) obstacle.x -= this.speed * dt;
       while (PLAYER_FRONT + this.nextEncounter - this.distance <= this.width + 50) this.spawn();
       this.obstacles = this.obstacles.filter((o) => o.x + o.w > -30);
       if (this.obstacles.some((o) => overlaps(playerBox(this.player), o))) this.state = 'over';
     }
+    return bufferedJump;
   }
 
   updatePlayer(dt) {
     const p = this.player;
+    if (this.jumpBuffer) {
+      this.jumpBuffer.remaining -= dt;
+      if (this.jumpBuffer.remaining < -1e-9) this.jumpBuffer = null;
+    }
     if (p.y < 0 || p.vy < 0) {
       p.vy += (p.holding && p.vy < 0 ? 1450 : 2050) * dt;
       p.y += p.vy * dt;
-      if (p.y >= 0) { p.y = 0; p.vy = 0; p.holding = false; }
+      if (p.y >= 0) {
+        p.y = 0;
+        if (this.jumpBuffer) {
+          this.launchJump(this.jumpBuffer.held);
+          return true;
+        }
+        p.vy = 0;
+        p.holding = false;
+      }
     }
+    return false;
   }
 
   get score() { return Math.floor(this.distance / 12); }
