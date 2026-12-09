@@ -87,7 +87,8 @@ function updateUI() {
   const arriving = game.entranceRemaining > 0 && state !== 'ready';
   const dissolving = arriving && arrivalDissolveActive && state === 'entering';
   document.body.classList.toggle('arriving', arriving);
-  $('preferences').inert = arriving; $('utilities').inert = arriving;
+  $('preferences').hidden = state !== 'ready'; $('utilities').inert = arriving;
+  $('settings-locale').value = preferences.locale;
   document.body.dataset.state = state;
   $('entrance').hidden = state !== 'ready' && !dissolving;
   $('entrance').inert = state !== 'ready';
@@ -112,8 +113,8 @@ function updateUI() {
   const over = state === 'over';
   const record = over && isNewRecord(game.score, startingBest);
   $('overlay-title').textContent = t(over ? 'overTitle' : 'pausedTitle');
-  const resultKey = game.reachedLighthouse ? 'lighthouseResult' : 'overNote';
-  $('overlay-note').textContent = t(over ? resultKey : 'pausedNote', { score: game.score });
+  $('overlay-note').textContent = t(over ? 'overNote' : 'pausedNote', { score: game.score });
+  $('arrival-note').hidden = !over || !game.reachedLighthouse;
   $('postmark-place').textContent = t(game.reachedLighthouse ? 'lighthousePostmark' : 'postmarkFrom');
   // 结束时才在明信片上写下留言，破纪录再加一枚红章；留言在更新前先清空，暂停时不残留。
   $('overlay-message').textContent = over ? t(record ? 'postcardRecord' : 'postcardPlain') : '';
@@ -223,13 +224,14 @@ $('theme').addEventListener('click', () => {
   preferences.theme = preferences.theme === 'dark' ? 'light' : 'dark';
   savePreference(storage, 'theme', preferences.theme); refreshPreferences();
 });
-$('language').addEventListener('click', () => {
-  preferences.locale = preferences.locale === 'zh-CN' ? 'en' : 'zh-CN';
+function setLocale(locale) {
+  preferences.locale = locale;
   savePreference(storage, 'locale', preferences.locale); refreshPreferences();
   const key = game.state === 'over' ? 'announceOver' : game.state === 'paused' ? 'announcePaused' : game.state === 'entering' ? 'announceEntering' : game.state === 'running' ? 'announceRunning' : loadState === 'ready' ? 'announceReady' : loadState === 'error' ? 'announceError' : 'loading';
   announce(key, { score: game.score });
-  if (game.state === 'running') $('scene').focus({ preventScroll: true });
-});
+}
+$('language').addEventListener('click', () => setLocale(preferences.locale === 'zh-CN' ? 'en' : 'zh-CN'));
+$('settings-locale').addEventListener('change', event => setLocale(event.target.value));
 function updateHelpScroll() {
   const scroll = $('help-scroll'), frame = scroll.parentElement;
   frame.classList.toggle('can-scroll-up', scroll.scrollTop > 1);

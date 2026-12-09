@@ -661,35 +661,68 @@ function distantIsland(c, island, horizon, scale) {
 // 岬角和灯塔用同一组局部坐标绘制，随地平线缓慢移动。
 function headland(c, x, horizon, size) {
   c.save(); c.translate(x, horizon); c.scale(size, size);
-  c.fillStyle = '#aecdc5';
-  c.beginPath(); c.moveTo(-205, 1); c.quadraticCurveTo(-148, -8, -110, -29);
-  c.quadraticCurveTo(-87, -43, -72, -35); c.quadraticCurveTo(-44, -32, -12, -15);
-  c.lineTo(34, 1); c.fill();
-  c.fillStyle = '#92b7aa';
-  c.beginPath(); c.moveTo(-133, 1); c.lineTo(-86, -14); c.lineTo(-66, -14);
-  c.quadraticCurveTo(-20, -42, 7, -39); c.quadraticCurveTo(32, -39, 53, -23);
-  c.lineTo(94, -17); c.lineTo(135, -5); c.lineTo(164, 1); c.fill();
-  c.fillStyle = '#c8c6ad';
-  c.beginPath(); c.moveTo(-118, 1); c.lineTo(-41, -15); c.lineTo(-17, -12);
-  c.lineTo(15, -23); c.lineTo(53, -18); c.lineTo(70, -10); c.lineTo(107, -9);
-  c.lineTo(145, 1); c.fill();
-  c.fillStyle = '#93aaa1';
-  c.beginPath(); c.moveTo(10, -17); c.lineTo(20, -19); c.lineTo(16, -5);
-  c.lineTo(54, -9); c.lineTo(48, 0); c.lineTo(-20, 0); c.fill();
-  // 灯塔旁的小屋、坡上的灌木与背光岩面，留在低对比度的远景里。
-  c.fillStyle = '#7fa69b';
-  for (let i = 0; i < 9; i++) {
-    const bx = -71 + i * 6, by = -14 - i * 1.8;
-    c.beginPath(); c.ellipse(bx, by, 4 + fraction(i) * 4, 3 + fraction(i + 9) * 2, -0.1, 0, Math.PI * 2); c.fill();
+  // 海雾里的远脊、向阳的草坡和下方的岩岸依次叠绘。
+  c.fillStyle = '#b5cec5';
+  c.beginPath(); c.moveTo(-208, 1); c.bezierCurveTo(-173, -6, -151, -22, -124, -30);
+  c.quadraticCurveTo(-108, -34, -91, -30); c.quadraticCurveTo(-64, -28, -43, -15);
+  c.lineTo(16, 1); c.fill();
+  c.fillStyle = '#9bb7a5';
+  c.beginPath(); c.moveTo(-147, 1); c.bezierCurveTo(-109, -7, -92, -21, -68, -22);
+  c.bezierCurveTo(-38, -24, -24, -41, 2, -41); c.quadraticCurveTo(31, -42, 54, -29);
+  c.quadraticCurveTo(72, -20, 95, -16); c.lineTo(152, 1); c.fill();
+  c.fillStyle = '#adc1a7';
+  c.beginPath(); c.moveTo(-90, -12); c.quadraticCurveTo(-47, -29, -10, -37);
+  c.quadraticCurveTo(18, -43, 43, -31); c.quadraticCurveTo(19, -33, -14, -23);
+  c.quadraticCurveTo(-48, -18, -90, -12); c.fill();
+  // 小路沿坡折返，在靠近灯塔处逐渐收窄。
+  c.fillStyle = '#d7cfad';
+  c.beginPath(); c.moveTo(-58, -10); c.bezierCurveTo(-31, -22, 22, -23, 30, -30);
+  c.quadraticCurveTo(34, -33, 8, -39); c.quadraticCurveTo(42, -34, 33, -29);
+  c.bezierCurveTo(23, -22, -17, -20, -50, -9); c.fill();
+  c.fillStyle = '#c9c4a9';
+  c.beginPath(); c.moveTo(-119, 1); c.lineTo(-93, -4); c.lineTo(-74, -5); c.lineTo(-60, -12);
+  c.lineTo(-41, -11); c.lineTo(-29, -16); c.lineTo(-7, -17); c.lineTo(6, -24);
+  c.lineTo(28, -22); c.lineTo(38, -16); c.lineTo(56, -16); c.lineTo(73, -10);
+  c.lineTo(112, -7); c.lineTo(130, -3); c.lineTo(164, 1); c.fill();
+  c.fillStyle = '#98a99c';
+  c.beginPath(); c.moveTo(-63, 1); c.lineTo(-43, -8); c.lineTo(-34, -8); c.lineTo(-38, -2);
+  c.lineTo(-18, -6); c.lineTo(-24, 1); c.moveTo(-8, 1); c.lineTo(7, -20); c.lineTo(15, -21);
+  c.lineTo(10, -8); c.lineTo(22, -11); c.lineTo(17, 1); c.moveTo(34, 1);
+  c.lineTo(41, -12); c.lineTo(53, -13); c.lineTo(47, -4); c.lineTo(64, -5); c.lineTo(61, 1); c.fill();
+  c.strokeStyle = '#dad5bb'; c.lineWidth = 1.1;
+  c.beginPath(); c.moveTo(-35, -7); c.lineTo(-13, -12); c.moveTo(18, -17); c.lineTo(27, -16);
+  c.moveTo(67, -7); c.lineTo(84, -5); c.stroke();
+  c.strokeStyle = '#b7b7a1'; c.lineWidth = 0.8;
+  c.beginPath(); c.moveTo(-81, -3); c.quadraticCurveTo(-70, -4.5, -61, -7);
+  c.moveTo(-30, -10); c.lineTo(-20, -13); c.lineTo(-15, -13);
+  c.moveTo(21, -12); c.lineTo(30, -14); c.moveTo(77, -3); c.lineTo(92, -4.6); c.stroke();
+  c.strokeStyle = '#e2e5d3';
+  c.beginPath(); c.moveTo(-131, -0.5); c.quadraticCurveTo(-115, -2, -103, -1.5);
+  c.moveTo(17, -0.6); c.lineTo(32, -1.2); c.moveTo(97, -1); c.lineTo(125, -0.6); c.stroke();
+  // 背风侧的树冠沿坡聚集，轮廓之间露出草地。
+  c.fillStyle = '#829f90';
+  for (const [bx, by, radius] of [[-63,-19,3],[-58,-20,4],[-51,-21,3],[-36,-27,4],[-31,-29,4],[-24,-31,3],[42,-26,3]]) {
+    c.beginPath(); c.ellipse(bx, by, radius * 1.4, radius, -0.22, 0, Math.PI * 2); c.fill();
   }
-  c.fillStyle = '#eadbc1'; c.fillRect(14, -42, 15, 7);
-  c.fillStyle = '#bb937b'; c.beginPath(); c.moveTo(12, -42); c.lineTo(16, -47); c.lineTo(26, -47); c.lineTo(31, -42); c.fill();
-  c.fillStyle = '#fff4d8';
-  c.beginPath(); c.moveTo(-2, -38); c.lineTo(1, -68); c.lineTo(8, -68); c.lineTo(11, -38); c.fill();
-  c.fillStyle = '#c98b72'; c.fillRect(0, -57, 9, 6);
-  c.fillStyle = '#658985'; c.fillRect(-1, -69, 11, 2); c.fillRect(1, -75, 7, 6);
-  c.fillStyle = '#f9e7b3'; c.fillRect(3, -74, 3, 4);
-  c.fillStyle = '#b87760'; c.beginPath(); c.moveTo(-2, -75); c.lineTo(4, -80); c.lineTo(11, -75); c.fill();
+  // 看守屋、塔身阴面和灯室栏杆共用海岸的暖灰与砖红色。
+  c.fillStyle = '#e9d8b8'; c.fillRect(15, -44, 16, 7); c.fillStyle = '#bdab92'; c.fillRect(27, -44, 4, 7);
+  c.fillStyle = '#b37c63'; c.beginPath(); c.moveTo(13, -43); c.lineTo(18, -49); c.lineTo(28, -49); c.lineTo(33, -43); c.fill();
+  c.fillStyle = '#7b8e86'; c.fillRect(19, -41.8, 2, 2.6); c.fillRect(24, -41.8, 2, 4.8);
+  c.fillStyle = '#fbebcb';
+  c.beginPath(); c.moveTo(-3, -39); c.lineTo(0, -72); c.lineTo(8, -72); c.lineTo(12, -39); c.fill();
+  c.fillStyle = '#cf8e74'; c.beginPath(); c.moveTo(-1.5, -55); c.lineTo(-1, -61); c.lineTo(9.3, -61); c.lineTo(10.1, -55); c.fill();
+  c.fillStyle = 'rgba(100,112,101,.23)'; c.beginPath(); c.moveTo(5.5, -72); c.lineTo(8, -72);
+  c.lineTo(12, -39); c.lineTo(6.5, -39); c.fill();
+  c.fillStyle = '#738b83'; c.fillRect(1.8, -66, 1.6, 2.6); c.fillRect(2.2, -48, 1.6, 2.7);
+  c.fillRect(2, -43, 3, 4); c.fillRect(-2.5, -72, 13, 1.8);
+  c.strokeStyle = '#788f88'; c.lineWidth = 0.8;
+  c.strokeRect(-2.3, -75, 12.5, 3.1);
+  c.beginPath(); c.moveTo(0.8, -75); c.lineTo(0.8, -72); c.moveTo(7.4, -75); c.lineTo(7.4, -72); c.stroke();
+  c.fillStyle = '#637f7c'; c.fillRect(-0.1, -80, 8.5, 7.5);
+  c.fillStyle = '#ffe4a7'; c.fillRect(1.1, -79, 2.5, 4.8); c.fillStyle = '#d6d9b6'; c.fillRect(4.6, -79, 2.2, 4.8);
+  c.fillStyle = '#b77560'; c.beginPath(); c.moveTo(-2, -80); c.quadraticCurveTo(0, -83, 4.1, -85);
+  c.quadraticCurveTo(8.2, -83, 10.3, -80); c.fill();
+  c.strokeStyle = '#76877d'; c.beginPath(); c.moveTo(4.1, -85); c.lineTo(4.1, -87); c.stroke();
   c.restore();
 }
 

@@ -73,6 +73,7 @@
           </div>
           <h2 id="overlay-title">休息一下</h2>
           <p id="overlay-note">海岸线会在这里等你。</p>
+          <p id="arrival-note" data-i18n="lighthouseReached" hidden>已抵达灯塔</p>
           <p id="overlay-message" hidden></p>
           <span id="record-stamp" class="record-stamp" data-i18n="recordStamp" hidden>新纪录</span>
           <div class="overlay-actions">
@@ -125,6 +126,13 @@
     <div class="help-reading">
     <div id="help-scroll" tabindex="0" role="region" aria-labelledby="help-title">
     <div class="settings-actions">
+      <label class="locale-setting" for="settings-locale">
+        <span data-i18n="settingsLanguage">语言</span>
+        <select id="settings-locale">
+          <option value="zh-CN" lang="zh-CN">简体中文</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </label>
       <button id="sound" type="button" aria-pressed="false">
         <svg class="sound-icon sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>

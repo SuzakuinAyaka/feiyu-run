@@ -41,7 +41,7 @@ export const messages = {
     currentScore: '当前分数：{score}', recordScore: '新纪录，当前分数：{score}', announceRecord: '已超过历史最高分，新纪录！',
     postcardRecord: '新纪录！海风都为你鼓掌。', postcardPlain: '下次一定跑得更远。', recordStamp: '新纪录',
     letterGreeting: '致来到海边的你', postmarkFrom: '寄自海岸', stampCaption: '海岸',
-    lighthouseReached: '已抵达灯塔', lighthousePostmark: '寄自灯塔', lighthouseResult: '{score} 分 · 已抵达灯塔',
+    lighthouseReached: '已抵达灯塔', lighthousePostmark: '寄自灯塔', settingsLanguage: '语言',
   },
   en: {
     title: 'Feiyu Run', pageTitle: 'Feiyu Run · A seaside runner',
@@ -85,7 +85,7 @@ export const messages = {
     currentScore: 'Current score: {score}', recordScore: 'New record! Current score: {score}', announceRecord: 'You beat your best score. A new record!',
     postcardRecord: 'New record! Even the sea breeze is cheering.', postcardPlain: 'Next time you’ll run even farther.', recordStamp: 'New record',
     letterGreeting: 'To our guest by the sea', postmarkFrom: 'FROM THE COAST', stampCaption: 'THE COAST',
-    lighthouseReached: 'Lighthouse reached', lighthousePostmark: 'FROM THE LIGHTHOUSE', lighthouseResult: '{score} pts · Lighthouse reached',
+    lighthouseReached: 'Lighthouse reached', lighthousePostmark: 'FROM THE LIGHTHOUSE', settingsLanguage: 'Language',
   },
 };
 

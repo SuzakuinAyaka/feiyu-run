@@ -52,8 +52,8 @@ body.arriving #entrance {
   background: var(--entrance); color: var(--entrance-ink);
   opacity: calc(1 - var(--arrival-progress, 0)); pointer-events: none;
 }
-body.arriving #scoreboard, body.arriving #utilities, body.arriving #preferences { visibility: hidden; pointer-events: none; }
-body.hud-arrive #scoreboard, body.hud-arrive #utilities, body.hud-arrive #preferences,
+body.arriving #scoreboard, body.arriving #utilities { visibility: hidden; pointer-events: none; }
+body.hud-arrive #scoreboard, body.hud-arrive #utilities,
 body.hud-arrive #touch-controls { animation: hud-rise 500ms ease-out backwards; }
 @keyframes hud-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 #departure-message {
@@ -177,6 +177,11 @@ body[data-state="over"] #overlay-note {
   font-size: clamp(32px, 5vw, 44px); font-weight: 700; line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
+#arrival-note {
+  position: relative; margin: -4px 0 12px; color: var(--ink-soft);
+  font-size: 15px; line-height: 1.4; font-weight: 600;
+}
+body[data-state="over"] #overlay-title { margin-bottom: 28px; }
 /* 新纪录红章盖在标题左下方，不压分数。 */
 .record-stamp {
   position: absolute; left: 22px; top: 46px; rotate: -8deg; pointer-events: none;
@@ -207,7 +212,7 @@ body[data-state="over"] #overlay-note {
 :root[lang="en"] .stamp-caption { font-size: 5.6px; letter-spacing: 0.4px; }
 /* 邮戳盖在邮票左下角销票，只在结束（信已寄出）时出现。 */
 .postmark {
-  position: absolute; top: 43px; right: 43px; width: 60px; height: 60px; rotate: -11deg;
+  position: absolute; top: 27px; right: 24px; width: 52px; height: 52px; rotate: -11deg;
   color: rgb(23 63 80 / 62%); mix-blend-mode: multiply;
   animation: stamp-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 170ms backwards;
 }
@@ -285,17 +290,14 @@ body:not([data-state="over"]) .postmark { display: none; }
   contain: layout style;
 }
 #preferences button { padding: 10px 6px; background: transparent; font-size: 13px; }
-body:not([data-state="ready"]) #utilities, body:not([data-state="ready"]) #preferences {
+body:not([data-state="ready"]) #utilities {
   border: 1px solid var(--paper-edge);
   background: var(--paper-grain), var(--paper-kraft);
   box-shadow: var(--shadow-pill);
   color: var(--ink);
 }
 body:not([data-state="ready"]) #utilities { padding: 5px 5px 5px 9px; border-radius: var(--radius-card); }
-body:not([data-state="ready"]) #preferences { padding: 2px 4px 2px 7px; border-radius: var(--radius-control); }
-body:not([data-state="ready"]) #preferences #language { padding: 8px 12px; font-weight: 600; letter-spacing: 0.01em; }
-body:not([data-state="ready"]) #utilities #help:hover,
-body:not([data-state="ready"]) #preferences button:hover { background: rgb(23 63 80 / 8%); color: var(--ink); }
+body:not([data-state="ready"]) #utilities #help:hover { background: rgb(23 63 80 / 8%); color: var(--ink); }
 body:not([data-state="ready"]) #utilities #pause { padding-inline: 16px; }
 #preferences #theme { display: grid; place-items: center; width: 40px; height: 40px; padding: 8px; }
 .theme-icon { width: 22px; height: 22px; grid-area: 1 / 1; }
@@ -406,6 +408,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: 0.01em; margin: 0
   color: var(--ink); background: transparent; border: 1px dashed rgb(23 63 80 / 48%);
 }
 .settings-actions button:hover { background: rgb(23 63 80 / 7%); color: var(--ink); border-color: var(--ink); }
+.locale-setting { display: flex; align-items: center; justify-content: space-between; flex-basis: 100%; gap: 12px; color: var(--ink); font-weight: 600; }
+.locale-setting select {
+  min-height: 44px; padding: 6px 12px; border: 1px solid var(--paper-dot); border-radius: var(--radius-control);
+  color: var(--ink); background: var(--paper); font: inherit;
+}
+.locale-setting select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sound-icon { width: 18px; height: 18px; flex: 0 0 auto; }
 .sound-icon-on, #sound[aria-pressed="true"] .sound-icon-off { display: none; }
 #sound[aria-pressed="true"] .sound-icon-on { display: block; }
@@ -502,7 +510,6 @@ dialog form { text-align: right; }
   #scoreboard > div + div { margin-left: 12px; padding-left: 12px; }
   #utilities { right: 0; left: 0; width: max-content; max-width: calc(100% - 28px); margin-inline: auto; justify-content: center; bottom: max(16px, env(safe-area-inset-bottom)); }
   #preferences { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
-  body:not([data-state="ready"]) #preferences #language { padding: 6px 10px; }
   #departure-message { font-size: 18px; }
 }
 @media (max-width: 360px) {
@@ -519,7 +526,7 @@ dialog form { text-align: right; }
 @media (max-width: 340px) {
   .stamp { top: -6px; right: 12px; width: 56px; height: 63px; }
   .tape-postcard { left: -12px; top: 4px; rotate: -52deg; }
-  .postmark { top: 40px; right: 26px; width: 50px; height: 50px; }
+  .postmark { top: 23px; right: 16px; width: 48px; height: 48px; }
   #overlay h2 { font-size: 23px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -532,7 +539,7 @@ dialog form { text-align: right; }
   #overlay h2 { font-size: 22px; }
   body[data-state="over"] #overlay-note { font-size: 32px; }
   .stamp { top: -12px; right: 14px; width: 56px; height: 63px; }
-  .postmark { top: 30px; right: 32px; width: 52px; height: 52px; }
+  .postmark { top: 14px; right: 20px; width: 46px; height: 46px; }
   .record-stamp { top: 36px; }
   .overlay-actions { margin-top: 12px; padding-top: 12px; }
 }
@@ -542,7 +549,7 @@ dialog form { text-align: right; }
   /* 明信片、邮戳和红章退回纯淡入，不再落下或盖章。 */
   .postcard, .postmark, .record-stamp { animation: paper-fade 160ms linear backwards; }
   body[data-state="over"] #scene { animation: none; }
-  body.hud-arrive #scoreboard, body.hud-arrive #utilities, body.hud-arrive #preferences,
+  body.hud-arrive #scoreboard, body.hud-arrive #utilities,
   body.hud-arrive #touch-controls { animation: none; }
   #score.new-record { animation: none; }
   body.arriving #entrance { opacity: 0; }
@@ -569,7 +576,7 @@ dialog form { text-align: right; }
   .postcard-paper { rotate: none; }
   .record-stamp { color: CanvasText; background: Canvas; box-shadow: none; border: 1px solid CanvasText; }
   dialog, .postcard-paper, #touch-controls button, #retry-load, #scoreboard,
-  body:not([data-state="ready"]) #utilities, body:not([data-state="ready"]) #preferences {
+  body:not([data-state="ready"]) #utilities {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none;
   }
 }

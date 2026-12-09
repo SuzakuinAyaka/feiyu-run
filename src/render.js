@@ -506,109 +506,60 @@ export class Renderer {
       c.moveTo(53.4, 34.9); c.quadraticCurveTo(59.4, 33.3, 64.2, 35.3);
       c.quadraticCurveTo(59.2, 36.0, 53.4, 34.9); c.fill();
     } else {
-      // 精致扁平插画海鸥：嘴朝左迎面飞来，白肚灰背黑翼尖，自然舒展扇翅。
-      const bob = -flap * 1.5;
-      const farTipY = -2.2 - flap * 8.2;
-      const nearTipY = -0.5 - flap * 10.2;
-      c.translate(0, bob);
+      // 两翼略微错拍；腕部先抬起，较长的初级飞羽随后翻转。
+      c.translate(0, -flap * 0.7);
+      const farBeat = Math.sin(time * 11.5 + 0.48);
+      const farWrist = 6 - farBeat * 8, farTip = 3 - farBeat * 13;
+      c.fillStyle = '#91a8b2';
+      c.beginPath(); c.moveTo(20, 12);
+      c.quadraticCurveTo(16, farWrist + 1, 17, farWrist - 2);
+      c.quadraticCurveTo(21, farWrist - 3, 32, farTip);
+      c.quadraticCurveTo(27, farTip + 4, 23, farWrist + 3);
+      c.lineTo(27, 12); c.closePath(); c.fill();
 
-      // 远侧后翼。
-      c.fillStyle = '#9bb6c4';
-      c.beginPath();
-      c.moveTo(21, 10.5);
-      c.quadraticCurveTo(26.5, 2.2 - flap * 5.0, 36.5, farTipY);
-      c.quadraticCurveTo(32.5, farTipY + 5.4, 27.5, 11.8);
-      c.closePath();
-      c.fill();
-      c.fillStyle = '#3a5261';
-      c.beginPath();
-      c.moveTo(31.8, farTipY + 3.4);
-      c.quadraticCurveTo(34.5, farTipY + 0.8, 36.5, farTipY);
-      c.quadraticCurveTo(34.6, farTipY + 4.4, 31.4, farTipY + 5.6);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = '#3d5768'; c.lineWidth = 1.15;
-      c.beginPath();
-      c.moveTo(21, 10.5); c.quadraticCurveTo(26.5, 2.2 - flap * 5.0, 36.5, farTipY);
-      c.quadraticCurveTo(32.5, farTipY + 5.4, 27.5, 11.8);
-      c.stroke();
+      // 分叉尾羽、收紧的颈线、饱满的胸部构成侧面的识别轮廓。
+      c.fillStyle = '#d1dde1'; c.strokeStyle = '#536c78'; c.lineWidth = 0.8;
+      c.beginPath(); c.moveTo(29, 11); c.lineTo(46, 7.8); c.lineTo(43, 11.6);
+      c.lineTo(47, 10.9); c.quadraticCurveTo(42, 16, 31, 15.3); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#fffaf0';
+      c.beginPath(); c.moveTo(7, 9.6); c.bezierCurveTo(8, 5.4, 12.4, 4.6, 15.2, 6.9);
+      c.bezierCurveTo(18, 9.9, 22, 7.3, 26, 8);
+      c.quadraticCurveTo(32, 8.9, 39.8, 12.7);
+      c.bezierCurveTo(34, 15, 29, 18.8, 20.8, 18.3);
+      c.bezierCurveTo(14.5, 18, 13.2, 14.2, 10.5, 13.3);
+      c.quadraticCurveTo(6.2, 13.5, 7, 9.6); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#dae5e5';
+      c.beginPath(); c.moveTo(12.8, 7); c.quadraticCurveTo(16.4, 8.1, 19, 9.4);
+      c.quadraticCurveTo(16.1, 10.7, 14.7, 12.5); c.quadraticCurveTo(15.2, 9.1, 12.8, 7); c.fill();
+      c.fillStyle = '#cbdcde';
+      c.beginPath(); c.moveTo(11, 12.4); c.quadraticCurveTo(17.5, 17.4, 23, 16.2);
+      c.lineTo(36, 13.6); c.quadraticCurveTo(20, 23, 13.8, 14.6); c.closePath(); c.fill();
+      c.fillStyle = '#d89740';
+      c.beginPath(); c.moveTo(7.7, 9.5); c.lineTo(7.4, 12.2); c.lineTo(1.4, 12.6);
+      c.quadraticCurveTo(1.7, 10.8, 7.7, 9.5); c.fill();
+      c.fillStyle = '#995c3f'; c.fillRect(2.5, 11.6, 1.5, 0.85);
+      c.fillStyle = '#263f4b'; c.beginPath(); c.arc(10.3, 9, 1.05, 0, Math.PI * 2); c.fill();
 
-      // 尾羽与饱满流线机身（头朝左，尾朝右）。
-      c.fillStyle = '#fcfdff';
-      c.beginPath();
-      c.moveTo(9.5, 11.2);
-      c.bezierCurveTo(10.5, 6.8, 16.5, 6.2, 22, 8.6);
-      c.bezierCurveTo(29, 9.2, 37, 10.2, 46.5, 11.8);
-      c.lineTo(43.5, 15.8);
-      c.bezierCurveTo(36, 16.6, 26, 18.8, 17, 17.6);
-      c.bezierCurveTo(11.5, 16.8, 8.6, 14.2, 9.5, 11.2);
-      c.closePath();
-      c.fill();
-
-      // 机身下部海面柔和反光阴影与灰蓝背羽。
-      c.fillStyle = '#d3e4ec';
-      c.beginPath();
-      c.moveTo(11.2, 14.8);
-      c.bezierCurveTo(17.5, 17.8, 28, 17.8, 39.5, 15.4);
-      c.quadraticCurveTo(27.5, 15.6, 15.5, 14.5);
-      c.closePath();
-      c.fill();
-      c.fillStyle = '#8faebc';
-      c.beginPath();
-      c.moveTo(17.5, 8.2);
-      c.bezierCurveTo(25.5, 8.4, 33.5, 9.8, 40.5, 11.6);
-      c.quadraticCurveTo(31.5, 12.8, 21.5, 11.8);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = '#3d5768'; c.lineWidth = 1.25;
-      c.beginPath();
-      c.moveTo(9.5, 11.2);
-      c.bezierCurveTo(10.5, 6.8, 16.5, 6.2, 22, 8.6);
-      c.bezierCurveTo(29, 9.2, 37, 10.2, 46.5, 11.8);
-      c.lineTo(43.5, 15.8);
-      c.bezierCurveTo(36, 16.6, 26, 18.8, 17, 17.6);
-      c.bezierCurveTo(11.5, 16.8, 8.6, 14.2, 9.5, 11.2);
-      c.stroke();
-
-      // 朝左的橙黄尖喙。
-      c.fillStyle = '#eba43b';
-      c.beginPath();
-      c.moveTo(10, 10.6); c.quadraticCurveTo(5.2, 11.2, 1.4, 13.1); c.lineTo(9.8, 13.6); c.closePath();
-      c.fill();
-      c.fillStyle = '#cf8324';
-      c.beginPath();
-      c.moveTo(1.4, 13.1); c.lineTo(9.8, 13.6); c.lineTo(9.4, 14.7); c.quadraticCurveTo(4.8, 14.2, 1.4, 13.1);
-      c.fill();
-      c.strokeStyle = '#754c1a'; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(10, 10.6); c.quadraticCurveTo(5.2, 11.2, 1.4, 13.1); c.quadraticCurveTo(4.8, 14.2, 9.4, 14.7); c.stroke();
-
-      // 清亮小圆眼与眼神光。
-      c.fillStyle = '#1f3948';
-      c.beginPath(); c.arc(13.2, 10.6, 1.45, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#f8fdff';
-      c.beginPath(); c.arc(12.7, 10.1, 0.5, 0, Math.PI * 2); c.fill();
-
-      // 近侧前翼（流畅弓起或下掠，配标志性深海炭灰翼尖）。
-      c.fillStyle = '#bdd4df';
-      c.beginPath();
-      c.moveTo(19, 12.4);
-      c.bezierCurveTo(24.5, 4.8 - flap * 6.2, 34, nearTipY + 1.4, 45.5, nearTipY);
-      c.bezierCurveTo(38.5, nearTipY + 7.2, 31.5, 12.8 - flap * 2.5, 23.5, 14.8);
-      c.closePath();
-      c.fill();
-      c.fillStyle = '#324856';
-      c.beginPath();
-      c.moveTo(37.2, nearTipY + 2.6);
-      c.quadraticCurveTo(41.5, nearTipY + 0.5, 45.5, nearTipY);
-      c.quadraticCurveTo(41.8, nearTipY + 5.2, 35.8, nearTipY + 6.4);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = '#3d5768'; c.lineWidth = 1.25;
-      c.beginPath();
-      c.moveTo(19, 12.4);
-      c.bezierCurveTo(24.5, 4.8 - flap * 6.2, 34, nearTipY + 1.4, 45.5, nearTipY);
-      c.bezierCurveTo(38.5, nearTipY + 7.2, 31.5, 12.8 - flap * 2.5, 23.5, 14.8);
-      c.stroke();
+      const wrist = 6.8 - 9.4 * flap, tip = 4 - 16.5 * flap;
+      c.fillStyle = '#b4c8d1'; c.strokeStyle = '#4d6976'; c.lineWidth = 0.85;
+      c.beginPath(); c.moveTo(18.1, 11.5);
+      c.quadraticCurveTo(21, wrist - 2, 26, wrist - 2.2);
+      c.quadraticCurveTo(32, wrist - 2.6, 43.8, tip);
+      c.lineTo(39.8, tip + 3.3); c.lineTo(41.4, tip + 2.9);
+      c.quadraticCurveTo(36.9, tip + 7.2, 31.4, wrist + 3.5);
+      c.quadraticCurveTo(26, wrist + 6, 23.8, 13.5);
+      c.quadraticCurveTo(20.7, 15.4, 18.1, 11.5); c.fill(); c.stroke();
+      c.fillStyle = '#3a5665';
+      c.beginPath(); c.moveTo(32, wrist - 1); c.lineTo(43.8, tip);
+      c.lineTo(39.8, tip + 3.3); c.lineTo(41.4, tip + 2.9);
+      c.quadraticCurveTo(36.5, tip + 7.1, 32, wrist + 3.4);
+      c.lineTo(35.5, wrist + 0.8); c.closePath(); c.fill();
+      c.strokeStyle = '#f0f5ef'; c.lineWidth = 0.95;
+      c.beginPath(); c.moveTo(19.6, 11); c.quadraticCurveTo(23, wrist - 1.3, 29.5, wrist - 1.6);
+      c.moveTo(35.7, tip + 2.6); c.lineTo(38.5, tip + 1.5); c.stroke();
+      c.strokeStyle = '#8aa3ae'; c.lineWidth = 0.65;
+      c.beginPath(); c.moveTo(23, 11.4); c.quadraticCurveTo(26.3, wrist + 2, 31.5, wrist + 1);
+      c.moveTo(25.2, 11.8); c.quadraticCurveTo(28.2, wrist + 3.8, 31.6, wrist + 2.7); c.stroke();
     }
     c.restore();
   }
