@@ -62,9 +62,9 @@ body[data-entrance-motion] #entrance {
 @keyframes avatar-grow { from { transform: scale(1); } 62%, 100% { transform: scale(1.85); } }
 @keyframes entrance-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes avatar-settle { from { transform: scale(1.35); } to { transform: scale(1); } }
-body.arriving #scoreboard, body.arriving #utilities { visibility: hidden; pointer-events: none; }
+body.arriving #scoreboard, body[data-state="entering"] #utilities { visibility: hidden; pointer-events: none; }
 body.hud-arrive #scoreboard, body.hud-arrive #utilities,
-body.hud-arrive #touch-controls { animation: hud-rise 500ms ease-out backwards; }
+body.hud-arrive #touch-controls[data-mode="two-hands"] { animation: hud-rise 500ms ease-out backwards; }
 @keyframes hud-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 #departure-message {
   position: fixed; z-index: 2; top: 13svh; left: 50%; transform: translateX(-50%);
@@ -418,12 +418,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: 0.01em; margin: 0
   color: var(--ink); background: transparent; border: 1px dashed rgb(23 63 80 / 48%);
 }
 .settings-actions button:hover { background: rgb(23 63 80 / 7%); color: var(--ink); border-color: var(--ink); }
-.locale-setting { display: flex; align-items: center; justify-content: space-between; flex-basis: 100%; gap: 12px; color: var(--ink); font-weight: 600; }
-.locale-setting select {
+.settings-select { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; gap: 8px 12px; color: var(--ink); font-weight: 600; }
+.settings-select select {
   min-height: 44px; padding: 6px 12px; border: 1px solid var(--paper-dot); border-radius: var(--radius-control);
-  color: var(--ink); background: var(--paper); font: inherit;
+  max-width: 100%; color: var(--ink); background: var(--paper); font: inherit;
 }
-.locale-setting select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.settings-select select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#touch-mode-setting { margin: 8px 0; font-size: 14px; }
 .sound-icon { width: 18px; height: 18px; flex: 0 0 auto; }
 .sound-icon-on, #sound[aria-pressed="true"] .sound-icon-off { display: none; }
 #sound[aria-pressed="true"] .sound-icon-on { display: block; }
@@ -552,6 +553,20 @@ dialog form { text-align: right; }
   .postmark { top: 14px; right: 20px; width: 46px; height: 46px; }
   .record-stamp { top: 36px; }
   .overlay-actions { margin-top: 12px; padding-top: 12px; }
+}
+/* 单手键保持在工具栏上方，横屏留出宽度后移到同一高度。 */
+#touch-controls:not([data-mode="two-hands"]) {
+  left: calc(env(safe-area-inset-left) + clamp(14px, 4vw, 22px));
+  right: calc(env(safe-area-inset-right) + clamp(14px, 4vw, 22px));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px);
+  gap: 8px;
+}
+#touch-controls[data-mode="left-hand"] { justify-content: flex-start; }
+#touch-controls[data-mode="right-hand"] { justify-content: flex-end; }
+#touch-controls:not([data-mode="two-hands"]) button { width: 64px; min-height: 60px; }
+#touch-controls:not([data-mode="two-hands"]) button:is(:active, .is-pressed) { transform: none; }
+@media (max-height: 500px) and (min-width: 600px) and (orientation: landscape) {
+  #touch-controls:not([data-mode="two-hands"]) { bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   button, .help-switch input, .help-switch input::before { transition: none; }

@@ -84,7 +84,7 @@
           </div>
         </div>
       </div>
-      <div id="touch-controls" data-i18n-aria-label="touch" aria-label="触屏操作">
+      <div id="touch-controls" data-mode="two-hands" role="group" data-i18n-aria-label="touch" aria-label="触屏操作" hidden>
         <button id="duck" type="button" data-i18n-aria-label="duckLabel" aria-label="按住下蹲">
           <svg class="touch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"></path>
@@ -128,7 +128,7 @@
     <div class="help-reading">
     <div id="help-scroll" tabindex="0" role="region" aria-labelledby="help-title">
     <div class="settings-actions">
-      <label class="locale-setting" for="settings-locale">
+      <label class="settings-select" for="settings-locale">
         <span data-i18n="settingsLanguage">语言</span>
         <select id="settings-locale">
           <option value="zh-CN" lang="zh-CN">简体中文</option>
@@ -162,6 +162,14 @@
     </section>
     <section aria-labelledby="mobile-controls-title">
       <h3 id="mobile-controls-title" data-i18n="mobileControls">移动端操作</h3>
+      <label id="touch-mode-setting" class="settings-select" for="touch-mode" hidden>
+        <span data-i18n="touchMode">操作模式</span>
+        <select id="touch-mode">
+          <option value="two-hands" data-i18n="twoHands">双手</option>
+          <option value="left-hand" data-i18n="leftHand">左手单手</option>
+          <option value="right-hand" data-i18n="rightHand">右手单手</option>
+        </select>
+      </label>
       <div id="touch-buttons-setting" hidden>
         <label class="help-switch" for="toggle-touch-buttons">
           <span data-i18n="showTouchButtons">显示跳跃 / 下蹲按钮</span>
@@ -170,8 +178,8 @@
         <p id="touch-buttons-note" class="help-detail" data-i18n="touchButtonsNote">关闭按钮后，仍可通过左右半屏操作。</p>
       </div>
       <dl>
-        <div><dt data-i18n="jump">跳跃</dt><dd data-i18n="mobileJumpHelp">点击右半区或跳跃小按钮，按住跳得更高</dd></div>
-        <div><dt data-i18n="duck">下蹲</dt><dd data-i18n="mobileDuckHelp">按住左半区或下蹲小按钮，松开恢复</dd></div>
+        <div><dt data-i18n="jump">跳跃</dt><dd id="mobile-jump-help">点击右半区，按住跳得更高</dd></div>
+        <div><dt data-i18n="duck">下蹲</dt><dd id="mobile-duck-help">按住左半区，松开恢复</dd></div>
         <div><dt data-i18n="pause">暂停</dt><dd data-i18n="mobilePauseHelp">点底部「暂停」，再点「继续跑」恢复；离开页面自动暂停</dd></div>
         <div><dt data-i18n="restart">重开</dt><dd data-i18n="mobileRestartHelp">结束后点击「再跑一次」</dd></div>
       </dl>

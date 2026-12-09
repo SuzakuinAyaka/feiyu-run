@@ -13,6 +13,7 @@ try { storage = window.localStorage; } catch { /* 隐私模式允许无存储游
 const preferences = readPreferences(storage);
 const t = (key, values) => translate(preferences.locale, key, values);
 const touchLayout = matchMedia('(pointer: coarse), (max-width: 700px)');
+const singleHandControls = () => touchLayout.matches && preferences.touchMode !== 'two-hands';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let loadState = 'loading', departureTimer, finishEntranceMotion;
 const jumpPointers = new Set(), duckPointers = new Set();
@@ -24,8 +25,10 @@ const modalOpen = () => !!document.querySelector('dialog[open]');
 drawPixelAvatar($('pixel-avatar'), preferences.theme);
 
 function announce(key, values) {
-  const deviceKey = touchLayout.matches && ['announceReady', 'announceRunning'].includes(key) ? `${key}Touch` : key;
-  $('status').textContent = t(deviceKey, values);
+  if (touchLayout.matches && ['announceReady', 'announceRunning'].includes(key)) {
+    key += key === 'announceRunning' && singleHandControls() ? 'SingleHand' : 'Touch';
+  }
+  $('status').textContent = t(key, values);
 }
 
 function refreshPreferences() {
@@ -83,13 +86,18 @@ function updateUI() {
   const helpColumns = document.querySelector('.help-columns');
   const firstHelp = $(touchLayout.matches ? 'mobile-controls-title' : 'desktop-controls-title').parentElement;
   if (helpColumns.firstElementChild !== firstHelp) helpColumns.prepend(firstHelp);
-  $('touch-buttons-setting').hidden = !touchLayout.matches;
+  const oneHand = singleHandControls();
+  $('touch-mode-setting').hidden = !touchLayout.matches;
+  $('touch-mode').value = preferences.touchMode;
+  $('touch-buttons-setting').hidden = !touchLayout.matches || oneHand;
   $('toggle-touch-buttons').checked = preferences.touchButtons === 'on';
+  $('mobile-jump-help').textContent = t(oneHand ? 'singleHandJumpHelp' : 'mobileJumpHelp');
+  $('mobile-duck-help').textContent = t(oneHand ? 'singleHandDuckHelp' : 'mobileDuckHelp');
   const arriving = game.entranceRemaining > 0 && state !== 'ready';
   const entranceMotion = document.body.dataset.entranceMotion;
   const returning = entranceMotion === 'returning';
   document.body.classList.toggle('arriving', arriving);
-  $('preferences').hidden = state !== 'ready'; $('utilities').inert = arriving || returning;
+  $('preferences').hidden = state !== 'ready'; $('utilities').inert = state === 'entering' || returning;
   $('settings-locale').value = preferences.locale;
   document.body.dataset.state = state;
   $('entrance').hidden = state !== 'ready' && !entranceMotion;
@@ -98,14 +106,21 @@ function updateUI() {
   $('playfield').inert = returning;
   $('start').disabled = loadState !== 'ready';
   $('start-hint').textContent = t(loadState === 'ready' ? touchLayout.matches ? 'readyTouch' : 'ready' : loadState === 'error' ? 'loadFailed' : 'loading');
-  $('scene').setAttribute('aria-label', t(touchLayout.matches ? 'sceneTouch' : 'scene'));
+  $('scene').setAttribute('aria-label', t(oneHand ? 'sceneSingleHand' : touchLayout.matches ? 'sceneTouch' : 'scene'));
   $('pause').hidden = state !== 'running';
   $('pause').textContent = t('pause');
   $('home').hidden = state !== 'paused' && state !== 'over';
   $('reset-score').hidden = state !== 'ready';
   $('reset-note').textContent = t('resetNote', { score: best });
   $('overlay').hidden = state !== 'paused' && state !== 'over';
-  $('touch-controls').hidden = state !== 'running' || preferences.touchButtons !== 'on';
+  const touchControls = $('touch-controls');
+  touchControls.dataset.mode = oneHand ? preferences.touchMode : 'two-hands';
+  const firstTouchButton = $(touchControls.dataset.mode === 'left-hand' ? 'jump' : 'duck');
+  if (touchControls.firstElementChild !== firstTouchButton) touchControls.prepend(firstTouchButton);
+  const showTouchControls = oneHand
+    ? state === 'running' || (state === 'entering' && !entranceMotion)
+    : state === 'running' && preferences.touchButtons === 'on';
+  touchControls.hidden = !touchLayout.matches || !showTouchControls;
   $('theme').hidden = state !== 'ready';
   $('theme').setAttribute('aria-label', t(preferences.theme === 'dark' ? 'switchLight' : 'switchDark'));
   $('theme').title = t(preferences.theme === 'dark' ? 'switchLight' : 'switchDark');
@@ -269,6 +284,12 @@ if (typeof ResizeObserver !== 'undefined') {
   helpObserver.observe(document.querySelector('.help-columns'));
 }
 let helpCloseTimer;
+$('touch-mode').addEventListener('change', (event) => {
+  preferences.touchMode = event.target.value;
+  savePreference(storage, 'touchMode', preferences.touchMode);
+  clearInput(); updateUI();
+  requestAnimationFrame(updateHelpScroll);
+});
 $('toggle-touch-buttons').addEventListener('change', (event) => {
   preferences.touchButtons = event.target.checked ? 'on' : 'off';
   savePreference(storage, 'touchButtons', preferences.touchButtons);
@@ -376,7 +397,7 @@ function bindHold(id, pointers, down, up) {
 bindHold('jump', jumpPointers, jump, () => { if (!heldJumpKeys.size) game.releaseJump(); });
 bindHold('duck', duckPointers, () => game.duck(true), () => { if (!heldDuckKeys.size) game.duck(false); });
 $('scene').addEventListener('pointerdown', (event) => {
-  if (!['running', 'entering'].includes(game.state) || event.button !== 0) return;
+  if (!['running', 'entering'].includes(game.state) || event.button !== 0 || singleHandControls()) return;
   event.preventDefault(); $('scene').setPointerCapture(event.pointerId);
   const rect = $('scene').getBoundingClientRect();
   if (touchLayout.matches && event.clientX < rect.left + rect.width / 2) {
