@@ -81,8 +81,15 @@ function updateScore() {
   }
 }
 
+function updateResumeCountdown() {
+  const countdown = $('resume-countdown');
+  const seconds = String(Math.ceil(game.resumeRemaining));
+  if (countdown.textContent !== seconds) countdown.textContent = seconds;
+}
+
 function updateUI() {
   const state = game.state;
+  const resuming = state === 'resuming';
   const helpColumns = document.querySelector('.help-columns');
   const firstHelp = $(touchLayout.matches ? 'mobile-controls-title' : 'desktop-controls-title').parentElement;
   if (helpColumns.firstElementChild !== firstHelp) helpColumns.prepend(firstHelp);
@@ -97,7 +104,7 @@ function updateUI() {
   const entranceMotion = document.body.dataset.entranceMotion;
   const returning = entranceMotion === 'returning';
   document.body.classList.toggle('arriving', arriving);
-  $('preferences').hidden = state !== 'ready'; $('utilities').inert = state === 'entering' || returning;
+  $('preferences').hidden = state !== 'ready'; $('utilities').inert = state === 'entering' || resuming || returning;
   $('settings-locale').value = preferences.locale;
   document.body.dataset.state = state;
   $('entrance').hidden = state !== 'ready' && !entranceMotion;
@@ -112,7 +119,7 @@ function updateUI() {
   $('home').hidden = state !== 'paused' && state !== 'over';
   $('reset-score').hidden = state !== 'ready';
   $('reset-note').textContent = t('resetNote', { score: best });
-  $('overlay').hidden = state !== 'paused' && state !== 'over';
+  $('overlay').hidden = state !== 'paused' && state !== 'over' && !resuming;
   const touchControls = $('touch-controls');
   touchControls.dataset.mode = oneHand ? preferences.touchMode : 'two-hands';
   const firstTouchButton = $(touchControls.dataset.mode === 'left-hand' ? 'jump' : 'duck');
@@ -130,8 +137,11 @@ function updateUI() {
   $('best').textContent = String(best).padStart(5, '0');
   const over = state === 'over';
   const record = over && isNewRecord(game.score, startingBest);
-  $('overlay-title').textContent = t(over ? 'overTitle' : 'pausedTitle');
+  $('overlay-title').textContent = t(over ? 'overTitle' : resuming ? 'resumingTitle' : 'pausedTitle');
   $('overlay-note').textContent = t(over ? 'overNote' : 'pausedNote', { score: game.score });
+  $('overlay-note').hidden = resuming;
+  $('resume-countdown').hidden = !resuming;
+  if (resuming) updateResumeCountdown();
   $('arrival-note').hidden = !over || !game.reachedLighthouse;
   $('postmark-place').textContent = t(game.reachedLighthouse ? 'lighthousePostmark' : 'postmarkFrom');
   // 结束时才在明信片上写下留言，破纪录再加一枚红章；留言在更新前先清空，暂停时不残留。
@@ -152,7 +162,8 @@ function updateUI() {
       tone(190, 0.23); clearInput(); $('continue').focus({ preventScroll: true });
     } else if (state === 'paused') {
       announce('announcePaused'); $('continue').focus({ preventScroll: true });
-    } else if (state === 'entering') announce('announceEntering');
+    } else if (resuming) announce('announceResuming', { seconds: game.resumeRemaining });
+    else if (state === 'entering') announce('announceEntering');
     else if (state === 'running') announce('announceRunning');
     previousState = state;
   }
@@ -194,7 +205,7 @@ function begin() {
   renderer.draw(game); $('scene').focus({ preventScroll: true });
 }
 function pause() {
-  if (game.state !== 'running' && game.state !== 'entering') return;
+  if (!['running', 'entering', 'resuming'].includes(game.state)) return;
   clearInput(); game.pause();
   if (finishEntranceMotion) finishEntranceMotion();
   else updateUI();
@@ -250,7 +261,17 @@ $('retry-load').addEventListener('click', loadSprite);
 $('continue').addEventListener('click', activate);
 $('pause').addEventListener('click', pause);
 $('home').addEventListener('click', () => {
-  if (finishEntranceMotion || !['paused', 'over'].includes(game.state)) return;
+  if (modalOpen() || finishEntranceMotion || !['paused', 'over'].includes(game.state)) return;
+  const dialog = $('home-dialog');
+  dialog.returnValue = '';
+  $('home-note').textContent = t(game.state === 'paused' ? 'homeConfirmPaused' : 'homeConfirmOver');
+  dialog.showModal();
+});
+$('home-dialog').addEventListener('close', (event) => {
+  if (event.target.returnValue !== 'confirm') {
+    $('home').focus({ preventScroll: true });
+    return;
+  }
   document.body.classList.remove('hud-arrive');
   clearInput(); hideDeparture();
   if (reducedMotion.matches || document.hidden) showHome();
@@ -360,11 +381,14 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (event.repeat) return;
   if (code === 'KeyP' || code === 'Escape') { if (game.state === 'paused') resume(); else pause(); return; }
+  if (game.state === 'resuming') return;
   if (code === 'Enter') { activate(); return; }
   if (jumpKeys.has(code)) {
+    if (!['running', 'entering'].includes(game.state)) {
+      activate();
+      if (game.state === 'resuming') return;
+    } else jump();
     heldJumpKeys.add(code);
-    if (!['running', 'entering'].includes(game.state)) { activate(); heldJumpKeys.add(code); }
-    else jump();
   } else if (duckKeys.has(code)) { heldDuckKeys.add(code); game.duck(true); }
 });
 document.addEventListener('keyup', (event) => {
@@ -427,16 +451,17 @@ reducedMotion.addEventListener('change', (event) => {
 });
 
 function frame(time) {
-  if (renderer && (game.state === 'entering' || game.state === 'running')) {
+  const state = game.state;
+  if (renderer && (state === 'entering' || state === 'running' || state === 'resuming')) {
     const dt = lastTime ? (time - lastTime) / 1000 : 0;
-    const wasEntering = game.state === 'entering';
     if (game.update(dt)) tone(640);
-    if (wasEntering && game.state === 'running') {
+    if (state === 'entering' && game.state === 'running') {
       document.body.classList.add('hud-arrive'); showDeparture();
     }
-    renderer.draw(game);
+    if (game.state !== 'resuming') renderer.draw(game);
     if (game.state !== previousState) updateUI();
     else if (game.state === 'running') updateScore();
+    else if (game.state === 'resuming') updateResumeCountdown();
   }
   lastTime = time; requestAnimationFrame(frame);
 }

@@ -75,6 +75,7 @@
           </div>
           <h2 id="overlay-title">休息一下</h2>
           <p id="overlay-note">海岸线会在这里等你。</p>
+          <p id="resume-countdown" role="timer" data-i18n-aria-label="resumeCountdown" aria-label="恢复倒计时" hidden></p>
           <p id="arrival-note" data-i18n="lighthouseReached" hidden>已抵达灯塔</p>
           <p id="overlay-message" hidden></p>
           <span id="record-stamp" class="record-stamp" data-i18n="recordStamp" hidden>新纪录</span>
@@ -130,7 +131,7 @@
     <div class="settings-actions">
       <label class="settings-select" for="settings-locale">
         <span data-i18n="settingsLanguage">语言</span>
-        <select id="settings-locale">
+        <select id="settings-locale" name="locale">
           <option value="zh-CN" lang="zh-CN">简体中文</option>
           <option value="en" lang="en">English</option>
         </select>
@@ -164,7 +165,7 @@
       <h3 id="mobile-controls-title" data-i18n="mobileControls">移动端操作</h3>
       <label id="touch-mode-setting" class="settings-select" for="touch-mode" hidden>
         <span data-i18n="touchMode">操作模式</span>
-        <select id="touch-mode">
+        <select id="touch-mode" name="touchMode">
           <option value="two-hands" data-i18n="twoHands">双手</option>
           <option value="left-hand" data-i18n="leftHand">左手单手</option>
           <option value="right-hand" data-i18n="rightHand">右手单手</option>
@@ -180,7 +181,7 @@
       <dl>
         <div><dt data-i18n="jump">跳跃</dt><dd id="mobile-jump-help">点击右半区，按住跳得更高</dd></div>
         <div><dt data-i18n="duck">下蹲</dt><dd id="mobile-duck-help">按住左半区，松开恢复</dd></div>
-        <div><dt data-i18n="pause">暂停</dt><dd data-i18n="mobilePauseHelp">点底部「暂停」，再点「继续跑」恢复；离开页面自动暂停</dd></div>
+        <div><dt data-i18n="pause">暂停</dt><dd data-i18n="mobilePauseHelp">点底部「暂停」，再点「继续跑」，倒计时 3 秒后恢复。离开页面会暂停。</dd></div>
         <div><dt data-i18n="restart">重开</dt><dd data-i18n="mobileRestartHelp">结束后点击「再跑一次」</dd></div>
       </dl>
       <p class="help-detail" data-i18n="mobileSettingsHelp">底部设置栏不触发跳跃或下蹲。</p>
@@ -190,15 +191,23 @@
     <p class="credit" data-i18n="credit">非官方同人项目，与 DeepSeek 无隶属、合作或授权关系。角色依据用户提供的参考图生成，代码与游戏图形自行实现。</p>
     </div>
     </div>
-    <form method="dialog"><button autofocus data-i18n="gotIt">知道了</button></form>
+    <form method="dialog"><button autofocus data-i18n="applySettings">应用</button></form>
   </dialog>
-  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
+  <dialog id="home-dialog" class="confirm-dialog" aria-labelledby="home-title" aria-describedby="home-note">
+    <h2 id="home-title" data-i18n="homeConfirmTitle">返回入口？</h2>
+    <p id="home-note"></p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" data-i18n="cancel" autofocus>取消</button>
+      <button value="confirm" class="dialog-confirm" data-i18n="confirmHome">确认返回</button>
+    </form>
+  </dialog>
+  <dialog id="reset-dialog" class="confirm-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
     <h2 id="reset-title" data-i18n="resetTitle">清空最高分？</h2>
     <p id="reset-note"></p>
     <p id="reset-error" data-i18n="resetError" role="alert" hidden>清空失败，浏览器未允许修改存储，请重试。</p>
     <form method="dialog" class="dialog-actions">
       <button value="cancel" data-i18n="cancel" autofocus>取消</button>
-      <button id="confirm-reset" type="button" data-i18n="confirmReset">确认清空</button>
+      <button id="confirm-reset" class="dialog-confirm" type="button" data-i18n="confirmReset">确认清空</button>
     </form>
   </dialog>
   <script type="module" src="./src/game.js"></script>

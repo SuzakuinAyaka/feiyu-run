@@ -2,6 +2,7 @@
 export const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export const LIGHTHOUSE_DISTANCE = 8200;
 const START_SPEED = 330, ACCELERATION = 3.3, TOP_SPEED = 640;
+const RESUME_DELAY = 3;
 const PLAYER_X = 96, PLAYER_WIDTH = 34, PLAYER_FRONT = PLAYER_X + PLAYER_WIDTH;
 const JUMP_BUFFER_SECONDS = 0.1, JUMP_SPEED = -590, SHORT_JUMP_SPEED = -470;
 const LIGHTHOUSE_CLEAR_START = LIGHTHOUSE_DISTANCE - 600;
@@ -44,6 +45,7 @@ export class Runner {
   }
 
   reset() {
+    this.resumeRemaining = 0;
     this.entranceRemaining = 0;
     this.entranceElapsed = 0;
     this.time = 0;
@@ -65,13 +67,18 @@ export class Runner {
   }
   resize(width) { this.width = Math.max(600, width); }
   pause() {
-    if (this.state !== 'running' && this.state !== 'entering') return;
+    if (!['running', 'entering', 'resuming'].includes(this.state)) return;
     this.state = 'paused';
+    this.resumeRemaining = 0;
     this.jumpBuffer = null;
     this.player.holding = false;
     this.player.ducking = false;
   }
-  resume() { if (this.state === 'paused') this.state = this.entranceRemaining > 0 ? 'entering' : 'running'; }
+  resume() {
+    if (this.state !== 'paused') return;
+    this.state = 'resuming';
+    this.resumeRemaining = RESUME_DELAY;
+  }
   jump() {
     if (!['running', 'entering'].includes(this.state) || this.player.ducking) return false;
     if (this.player.y < 0 || this.player.vy < 0) {
@@ -87,6 +94,7 @@ export class Runner {
     this.player.holding = held;
   }
   releaseJump() {
+    if (!['running', 'entering'].includes(this.state)) return;
     if (this.jumpBuffer) this.jumpBuffer.held = false;
     this.player.holding = false;
     if (this.player.vy < SHORT_JUMP_SPEED) this.player.vy = SHORT_JUMP_SPEED;
@@ -153,6 +161,14 @@ export class Runner {
 
   update(delta) {
     if (!Number.isFinite(delta) || delta <= 0) return false;
+    if (this.state === 'resuming') {
+      this.resumeRemaining = Math.max(0, this.resumeRemaining - delta);
+      if (this.resumeRemaining < 1e-9) {
+        this.resumeRemaining = 0;
+        this.state = this.entranceRemaining > 0 ? 'entering' : 'running';
+      }
+      return false;
+    }
     // 返回本帧是否触发了缓冲起跳，便于在真正起跳时播放音效。
     let bufferedJump = false;
     if (this.state === 'entering') {

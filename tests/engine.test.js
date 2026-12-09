@@ -38,7 +38,9 @@ test('准备中暂停冻结剩余时间，主动继续后完成过渡；重开�
   const elapsed = g.entranceElapsed;
   assert.equal(g.state, 'paused'); step(g, 4); assert.equal(g.entranceRemaining, remaining);
   assert.equal(g.entranceElapsed, elapsed);
-  g.resume(); assert.equal(g.state, 'entering'); step(g, 2); assert.equal(g.state, 'running');
+  g.resume(); step(g, 3);
+  assert.equal(g.state, 'entering'); assert.equal(g.entranceRemaining, remaining);
+  step(g, 2); assert.equal(g.state, 'running');
   g.start(); assert.equal(g.state, 'running'); assert.equal(g.entranceRemaining, 0);
   step(g, 0.1); assert.ok(g.distance > 0);
 });
@@ -106,7 +108,7 @@ test('过早的按键、暂停和下蹲都会清除尚未触发的跳跃', () =>
   assert.equal(tooSoon.player.vy, 0);
 
   const paused = prepareLanding(); paused.jump(); paused.pause(); paused.resume();
-  step(paused, 0.15);
+  step(paused, 3.15);
   assert.equal(paused.player.vy, 0);
 
   const ducked = prepareLanding(); ducked.jump(); ducked.duck(true); ducked.duck(false);
@@ -136,10 +138,42 @@ test('碰撞结束冻结距离，重新开始重置本局', () => {
   assert.equal(g.state, 'over'); const distance = g.distance; step(g, 1); assert.equal(g.distance, distance);
   g.start(); assert.equal(g.distance, 0); assert.equal(g.obstacles.length, 0); assert.equal(g.state, 'running');
 });
-test('暂停与继续不重置分数，暂停时输入不修改物理状态', () => {
-  const g = fresh(); g.start(); step(g, 0.5); g.pause(); const distance = g.distance;
+test('暂停恢复前冻结跑道、角色和分数 3 秒，结束后从原位置继续', () => {
+  const g = fresh(); g.start(); step(g, 0.5);
+  g.obstacles = [{ x: 470, y: -49, w: 43, h: 49 }];
+  g.jump(); step(g, 0.03); g.pause();
+  const distance = g.distance, time = g.time, score = g.score, player = { ...g.player };
+  const obstacleX = g.obstacles[0].x;
   step(g, 1); assert.equal(g.distance, distance); assert.equal(g.jump(), false);
-  g.resume(); step(g, 0.1); assert.ok(g.distance > distance);
+  g.resume();
+  assert.equal(g.state, 'resuming');
+  assert.equal(g.resumeRemaining, 3);
+  step(g, 2.9);
+  assert.equal(g.state, 'resuming');
+  g.duck(true);
+  g.releaseJump();
+  assert.equal(g.jump(), false);
+  assert.deepEqual(g.player, player);
+  assert.equal(g.obstacles[0].x, obstacleX);
+  assert.equal(g.distance, distance);
+  assert.equal(g.time, time);
+  assert.equal(g.score, score);
+  step(g, 0.1);
+  assert.equal(g.state, 'running');
+  assert.equal(g.distance, distance);
+  step(g, 0.1); assert.ok(g.distance > distance);
+});
+test('倒计时被暂停打断后，下一次继续重新等待 3 秒', () => {
+  const g = fresh(); g.start(); g.pause(); g.resume();
+  g.update(2);
+  g.pause(); g.update(10);
+  assert.equal(g.state, 'paused');
+  g.resume(); g.update(2);
+  assert.equal(g.state, 'resuming');
+  assert.equal(g.resumeRemaining, 1);
+  g.update(2);
+  assert.equal(g.state, 'running');
+  assert.equal(g.distance, 0);
 });
 test('速度递增且有上限，生成间隔保留可反应距离', () => {
   const g = fresh(); g.start(); const initial = g.speed;
@@ -234,7 +268,7 @@ test('灯塔在正式开跑 20～25 秒抵达，暂停冻结，重开清除', ()
   g.nextEncounter = Infinity;
   step(g, 20); assert.equal(g.reachedLighthouse, false);
   g.pause(); step(g, 8); assert.equal(g.reachedLighthouse, false);
-  g.resume(); step(g, 5); assert.equal(g.reachedLighthouse, true);
+  g.resume(); step(g, 8); assert.equal(g.reachedLighthouse, true);
   g.start(); assert.equal(g.reachedLighthouse, false);
   assert.deepEqual(g.recent, [null, null]); assert.equal(g.lastPair, null);
 });
