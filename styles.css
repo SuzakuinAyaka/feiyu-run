@@ -45,13 +45,23 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--entrance); color: var(--entrance-ink); }
 body:not([data-state="ready"]) { background: var(--sky); color: var(--ink); color-scheme: light; --focus: #236d8d; }
-body.arriving { color: var(--ink); color: color-mix(in srgb, var(--ink) calc(var(--arrival-progress, 0) * 100%), var(--entrance-ink)); }
-body.arriving #entrance {
-  position: fixed; inset: 0; z-index: 1; width: 100%; margin: 0;
+body[data-entrance-motion] #entrance {
+  position: fixed; inset: 0; z-index: 4; width: 100%; margin: 0;
   padding-inline: max(24px, calc((100% - 600px) / 2));
-  background: var(--entrance); color: var(--entrance-ink);
-  opacity: calc(1 - var(--arrival-progress, 0)); pointer-events: none;
+  background: var(--entrance); color: var(--entrance-ink); pointer-events: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  body[data-entrance-motion="opening"] #entrance { animation: entrance-out 600ms ease-in-out both; }
+  body[data-entrance-motion="opening"] #pixel-avatar { animation: avatar-grow 600ms ease-out both; }
+  body[data-entrance-motion="opening"] #start-hint { animation: entrance-out 230ms ease-in both; }
+  body[data-entrance-motion="returning"] #entrance { animation: entrance-in 300ms ease-out both; }
+  body[data-entrance-motion="returning"] #pixel-avatar { animation: avatar-settle 300ms ease-out both; }
+  body[data-entrance-motion="returning"] #start-hint { animation: entrance-in 120ms ease-out 180ms both; }
+}
+@keyframes entrance-out { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes avatar-grow { from { transform: scale(1); } 62%, 100% { transform: scale(1.85); } }
+@keyframes entrance-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes avatar-settle { from { transform: scale(1.35); } to { transform: scale(1); } }
 body.arriving #scoreboard, body.arriving #utilities { visibility: hidden; pointer-events: none; }
 body.hud-arrive #scoreboard, body.hud-arrive #utilities,
 body.hud-arrive #touch-controls { animation: hud-rise 500ms ease-out backwards; }
@@ -85,7 +95,7 @@ button:active { opacity: 0.85; }
 #load-error { max-width: 440px; font-size: 16px; line-height: 1.6; }
 /* 入口页保持原样，只有重试按钮换成与其他界面一致的白卡纸。 */
 #retry-load { padding: 10px 16px; color: var(--ink); background: var(--paper); border: 1px solid var(--paper-edge); box-shadow: var(--shadow-card); }
-/* 扁平视口层叠栈：#scene(0) < 溶解入口(1) < HUD/触控/导航(2) < 暂停与结束明信片(3)，避免容器封闭层叠。 */
+/* 视口层叠顺序为场景、控件、明信片、入口过场。 */
 #scene { position: fixed; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -5px; }
 #scene:focus-visible { outline: 2px solid #8ec1d4; outline-offset: -2px; }
 body[data-state="over"] #scene { animation: collision-shake 240ms ease-out; }
@@ -552,7 +562,6 @@ dialog form { text-align: right; }
   body.hud-arrive #scoreboard, body.hud-arrive #utilities,
   body.hud-arrive #touch-controls { animation: none; }
   #score.new-record { animation: none; }
-  body.arriving #entrance { opacity: 0; }
   #departure-message { animation: none; }
 }
 @keyframes paper-fade { from { opacity: 0; } to { opacity: 1; } }

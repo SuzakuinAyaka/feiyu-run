@@ -13,7 +13,8 @@ try { storage = window.localStorage; } catch { /* 隐私模式允许无存储游
 const preferences = readPreferences(storage);
 const t = (key, values) => translate(preferences.locale, key, values);
 const touchLayout = matchMedia('(pointer: coarse), (max-width: 700px)');
-let loadState = 'loading', departureTimer, arrivalDissolveActive = false;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let loadState = 'loading', departureTimer, finishEntranceMotion;
 const jumpPointers = new Set(), duckPointers = new Set();
 const jumpKeys = new Set(['Space', 'ArrowUp', 'KeyW']);
 const duckKeys = new Set(['ArrowDown', 'KeyS']);
@@ -85,14 +86,16 @@ function updateUI() {
   $('touch-buttons-setting').hidden = !touchLayout.matches;
   $('toggle-touch-buttons').checked = preferences.touchButtons === 'on';
   const arriving = game.entranceRemaining > 0 && state !== 'ready';
-  const dissolving = arriving && arrivalDissolveActive && state === 'entering';
+  const entranceMotion = document.body.dataset.entranceMotion;
+  const returning = entranceMotion === 'returning';
   document.body.classList.toggle('arriving', arriving);
-  $('preferences').hidden = state !== 'ready'; $('utilities').inert = arriving;
+  $('preferences').hidden = state !== 'ready'; $('utilities').inert = arriving || returning;
   $('settings-locale').value = preferences.locale;
   document.body.dataset.state = state;
-  $('entrance').hidden = state !== 'ready' && !dissolving;
+  $('entrance').hidden = state !== 'ready' && !entranceMotion;
   $('entrance').inert = state !== 'ready';
   $('playfield').hidden = state === 'ready';
+  $('playfield').inert = returning;
   $('start').disabled = loadState !== 'ready';
   $('start-hint').textContent = t(loadState === 'ready' ? touchLayout.matches ? 'readyTouch' : 'ready' : loadState === 'error' ? 'loadFailed' : 'loading');
   $('scene').setAttribute('aria-label', t(touchLayout.matches ? 'sceneTouch' : 'scene'));
@@ -150,25 +153,45 @@ function showDeparture() {
   departureTimer = setTimeout(hideDeparture, 3400);
 }
 
+function animateEntrance(direction, onFinish) {
+  document.body.dataset.entranceMotion = direction;
+  updateUI();
+  const [animation] = $('entrance').getAnimations?.() ?? [];
+  const finish = () => {
+    if (finishEntranceMotion !== finish) return;
+    finishEntranceMotion = null;
+    delete document.body.dataset.entranceMotion;
+    onFinish();
+  };
+  finishEntranceMotion = finish;
+  if (animation) void animation.finished.then(finish, finish);
+  else finish();
+}
+
 function begin() {
-  if (!renderer || modalOpen() || !['ready', 'over'].includes(game.state)) return;
+  if (!renderer || modalOpen() || finishEntranceMotion || !['ready', 'over'].includes(game.state)) return;
   const fromEntrance = game.state === 'ready';
-  arrivalDissolveActive = fromEntrance;
   clearInput(); hideDeparture(); startingBest = best; game.start({ entrance: fromEntrance }); lastTime = 0;
   document.body.classList.remove('hud-arrive');
-  document.body.style.setProperty('--arrival-progress', '0');
   renderer.resetScenery();
-  updateUI(); renderer.draw(game); $('scene').focus({ preventScroll: true });
+  if (fromEntrance && !reducedMotion.matches) animateEntrance('opening', updateUI);
+  else updateUI();
+  renderer.draw(game); $('scene').focus({ preventScroll: true });
 }
 function pause() {
   if (game.state !== 'running' && game.state !== 'entering') return;
-  // 过渡中途暂停立即收起入口溶解幕布，恢复后以清晰海岸继续跑完剩余无障碍准备期。
-  arrivalDissolveActive = false;
-  clearInput(); game.pause(); updateUI(); renderer.draw(game);
+  clearInput(); game.pause();
+  if (finishEntranceMotion) finishEntranceMotion();
+  else updateUI();
+  renderer.draw(game);
 }
 function resume() {
-  if (modalOpen()) return;
+  if (modalOpen() || finishEntranceMotion) return;
   clearInput(); game.resume(); lastTime = 0; updateUI(); $('scene').focus({ preventScroll: true });
+}
+function showHome() {
+  game.reset(); game.state = 'ready';
+  updateUI(); announce('announceReady'); $('start').focus({ preventScroll: true });
 }
 function jump() { if (game.jump()) tone(640); }
 function activate() {
@@ -212,9 +235,11 @@ $('retry-load').addEventListener('click', loadSprite);
 $('continue').addEventListener('click', activate);
 $('pause').addEventListener('click', pause);
 $('home').addEventListener('click', () => {
-  arrivalDissolveActive = false;
+  if (finishEntranceMotion || !['paused', 'over'].includes(game.state)) return;
   document.body.classList.remove('hud-arrive');
-  clearInput(); hideDeparture(); game.reset(); game.state = 'ready'; updateUI(); $('start').focus({ preventScroll: true });
+  clearInput(); hideDeparture();
+  if (reducedMotion.matches || document.hidden) showHome();
+  else animateEntrance('returning', showHome);
 });
 $('sound').addEventListener('click', () => {
   soundEnabled = !soundEnabled; updateUI();
@@ -366,13 +391,17 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 window.addEventListener('blur', pause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  pause(); finishEntranceMotion?.();
+});
 window.addEventListener('pagehide', pause);
 window.addEventListener('resize', () => {
   if ($('help-dialog').open) requestAnimationFrame(updateHelpScroll);
   if (renderer) { pause(); renderer.resize(); game.resize(renderer.width); renderer.draw(game); }
 });
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => {
+reducedMotion.addEventListener('change', (event) => {
+  if (event.matches) finishEntranceMotion?.();
   if (renderer) { renderer.reduced = event.matches; renderer.draw(game); }
 });
 
@@ -381,10 +410,8 @@ function frame(time) {
     const dt = lastTime ? (time - lastTime) / 1000 : 0;
     const wasEntering = game.state === 'entering';
     if (game.update(dt)) tone(640);
-    if (wasEntering) {
-      const progress = 1 - game.entranceRemaining / 3;
-      document.body.style.setProperty('--arrival-progress', String(progress * progress * (3 - 2 * progress)));
-      if (game.state === 'running') { arrivalDissolveActive = false; document.body.classList.add('hud-arrive'); showDeparture(); }
+    if (wasEntering && game.state === 'running') {
+      document.body.classList.add('hud-arrive'); showDeparture();
     }
     renderer.draw(game);
     if (game.state !== previousState) updateUI();
