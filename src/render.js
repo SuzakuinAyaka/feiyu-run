@@ -4,7 +4,8 @@ import { drawSea, drawSand, drawPalms } from './scenery.js';
 // 裁去旧跑姿后，动作图坐标以原图第 550 行为起点。两张发布图均缩放为一半。
 const spriteScale = 0.5;
 const actionFrames = {
-  jump: { x: 26, y: 8, w: 490, h: 452, height: 102 },
+  // 顶部多取 8 像素以保留呆毛，使用原先的绘制倍率和底边。
+  jump: { x: 26, y: 0, w: 490, h: 460, height: 102 * 460 / 452 },
   duck: { x: 523, y: 100, w: 510, h: 360, height: 58 },
   crash: { x: 1090, y: 60, w: 435, h: 405, height: 78 },
 };

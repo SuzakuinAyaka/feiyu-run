@@ -37,12 +37,15 @@ Edit this sprite sheet to fix its game-engine layout. KEEP character design, smo
 
 ## 发布用角色图
 
-发布用 WebP 保留透明通道。跑步图保留完整八帧（768 × 512），动作图从母版的第 550 行起裁到图底，再缩至 768 × 237，保留跳跃、下蹲和失败三个姿势。母版的尺寸和字节保持原样。
+发布用 WebP 保留透明通道。跑步图保留完整八帧（768 × 512）。动作图从母版的第 550 行起裁到图底，清除顶部混入的旧跑姿鞋尖，再缩至 768 × 237，保留跳跃、下蹲和失败三个姿势。跳跃取帧从动作图顶边开始，完整保留呆毛。母版的尺寸和字节保持原样。
 
-需要重新生成时，在仓库根目录运行以下命令。对每张输出取 SHA-256 的前 12 位作为文件名中的版本，将生成图移到 `assets/` 并替换旧的 WebP，更新 `index.html` 中对应的预加载地址。修改裁剪起点或缩放倍率时同步调整 `src/render.js` 的取帧坐标。
+需要重新生成时，在仓库根目录用 Pillow 和 `cwebp` 运行以下命令。对每张输出取 SHA-256 的前 12 位作为文件名中的版本，将生成图移到 `assets/` 并替换旧的 WebP，更新 `index.html` 中对应的预加载地址。修改裁剪起点或缩放倍率时同步调整 `src/render.js` 的取帧坐标。
 
 ```powershell
-cwebp -q 85 -m 6 -alpha_q 100 -sharp_yuv -crop 0 550 1536 474 -resize 768 237 assets/originals/feiyu-sprites.png -o feiyu-sprites.webp
+$actionInput = New-TemporaryFile
+python -c "from PIL import Image; import sys; atlas = Image.open('assets/originals/feiyu-sprites.png').crop((0, 550, 1536, 1024)); atlas.paste((0, 0, 0, 0), (370, 0, 416, 4)); atlas.save(sys.argv[1], format='PNG')" $actionInput.FullName
+cwebp -q 85 -m 6 -alpha_q 100 -sharp_yuv -resize 768 237 $actionInput.FullName -o feiyu-sprites.webp
+Remove-Item -LiteralPath $actionInput.FullName
 cwebp -q 85 -m 6 -alpha_q 100 -sharp_yuv -resize 768 512 assets/originals/feiyu-run-cycle.png -o feiyu-run-cycle.webp
 ```
 
