@@ -1,8 +1,37 @@
 // 坐标以跑道为 y=0，向上为负；时间以秒计，不依赖浏览器帧率。
 export const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+export const LIGHTHOUSE_DISTANCE = 8200;
+const START_SPEED = 330, ACCELERATION = 3.3, TOP_SPEED = 640;
+const PLAYER_X = 96, PLAYER_WIDTH = 34, PLAYER_FRONT = PLAYER_X + PLAYER_WIDTH;
+const LIGHTHOUSE_CLEAR_START = LIGHTHOUSE_DISTANCE - 600;
+const LIGHTHOUSE_CLEAR_END = LIGHTHOUSE_DISTANCE + 650;
+// 极速下提前 0.275 秒起跳，组合的第二只海鸥仍能完整出现在 600 宽的画布上。
+const PAIR_GAP = 240;
+const shapes = {
+  rock: { y: -49, w: 43, h: 49 },
+  log: { y: -35, w: 66, h: 35 },
+  gull: { y: -78, w: 48, h: 22 },
+};
+const pairs = [['log', 'gull'], ['gull', 'rock']];
+
+function obstacleWeight(kind, recent) {
+  const [older, last] = recent;
+  if (kind === last) return older === last ? 0 : 0.25;
+  if (kind === older) return 0.6;
+  return kind === 'gull' && older && older !== 'gull' && last !== 'gull' ? 2 : 1;
+}
+
+function pickWeighted(choices, weights, random) {
+  let ticket = random() * weights.reduce((sum, weight) => sum + weight, 0);
+  for (let i = 0; i < choices.length; i++) {
+    ticket -= weights[i];
+    if (weights[i] > 0 && ticket <= 0) return choices[i];
+  }
+  return choices[weights.findLastIndex(weight => weight > 0)];
+}
 
 export function playerBox(player) {
-  return { x: 96, y: player.y - (player.ducking ? 37 : 78), w: 34, h: player.ducking ? 34 : 74 };
+  return { x: PLAYER_X, y: player.y - (player.ducking ? 37 : 78), w: PLAYER_WIDTH, h: player.ducking ? 34 : 74 };
 }
 
 export class Runner {
@@ -18,8 +47,12 @@ export class Runner {
     this.entranceElapsed = 0;
     this.time = 0;
     this.distance = 0;
-    this.speed = 330;
-    this.untilNext = 2.1;
+    this.speed = START_SPEED;
+    this.nextEncounter = 1450;
+    this.recent = [null, null];
+    this.gullIntroduced = false;
+    this.lastPair = null;
+    this.singlesSincePair = 0;
     this.player = { y: 0, vy: 0, ducking: false, holding: false };
     this.obstacles = [];
   }
@@ -55,14 +88,48 @@ export class Runner {
     }
   }
 
+  chooseGroup(start, pressure) {
+    const roomForPair = start + PAIR_GAP + shapes.gull.w + PLAYER_WIDTH < LIGHTHOUSE_CLEAR_START || start >= LIGHTHOUSE_CLEAR_END;
+    if (this.gullIntroduced && start >= 4900 && roomForPair && this.singlesSincePair >= 2
+        && (!this.lastPair || this.random() < 0.21 + 0.34 * pressure)) {
+      const weights = pairs.map(pair => {
+        if (pair === this.lastPair && this.singlesSincePair < 4) return 0;
+        const [first, second] = pair;
+        return obstacleWeight(first, this.recent) * obstacleWeight(second, [this.recent[1], first]);
+      });
+      if (weights.some(weight => weight > 0)) return pickWeighted(pairs, weights, this.random);
+    }
+    if (!this.gullIntroduced && start >= 2900) return ['gull'];
+    const kinds = this.gullIntroduced ? ['rock', 'log', 'gull'] : ['rock', 'log'];
+    return [pickWeighted(kinds, kinds.map(kind => obstacleWeight(kind, this.recent)), this.random)];
+  }
+
   spawn() {
-    const roll = this.random();
-    const kind = this.time > 8 && roll > 0.68 ? 'gull' : roll > 0.36 ? 'log' : 'rock';
-    const shape = kind === 'gull' ? { y: -78, w: 48, h: 22 } : kind === 'log' ? { y: -35, w: 66, h: 35 } : { y: -49, w: 43, h: 49 };
-    this.obstacles.push({ kind, x: this.width + 50, ...shape });
-    // 30～90 秒逐渐收紧；后期最短 1.15 秒，仍保留完整跳跃及下一次动作的准备时间。
-    const pressure = Math.max(0, Math.min(1, (this.time - 30) / 60));
-    this.untilNext = 1.4 - pressure * 0.25 + this.random() * (0.65 - pressure * 0.1);
+    // 按角色将遇到障碍的位置排路段，提前绘制多远只由屏宽决定。
+    const start = this.nextEncounter;
+    const speed = Math.min(TOP_SPEED, Math.sqrt(START_SPEED ** 2 + 2 * ACCELERATION * start));
+    const arrivalTime = (speed - START_SPEED) / ACCELERATION;
+    const ramp = Math.max(0, Math.min(1, (arrivalTime - 30) / 60));
+    const pressure = ramp * ramp * (3 - 2 * ramp);
+    const group = this.chooseGroup(start, pressure);
+    if (group.length === 2) {
+      this.lastPair = group;
+      this.singlesSincePair = 0;
+    } else {
+      if (group[0] === 'gull') this.gullIntroduced = true;
+      this.singlesSincePair++;
+    }
+    for (const [i, kind] of group.entries()) {
+      this.obstacles.push({ kind, x: PLAYER_FRONT + start + i * PAIR_GAP - this.distance, ...shapes[kind] });
+      this.recent = [this.recent[1], kind];
+    }
+    const recovery = 1.4 - pressure * 0.25 + this.random() * (0.65 - pressure * 0.1);
+    this.nextEncounter = start + speed * recovery;
+    if (group.length === 2) this.nextEncounter += PAIR_GAP + speed * 0.65;
+    // 整个障碍（包括其移出角色碰撞盒的距离）均要避开灯塔前后的空沙滩。
+    if (this.nextEncounter + shapes.log.w + PLAYER_WIDTH >= LIGHTHOUSE_CLEAR_START && this.nextEncounter < LIGHTHOUSE_CLEAR_END) {
+      this.nextEncounter = LIGHTHOUSE_CLEAR_END;
+    }
   }
 
   update(delta) {
@@ -82,12 +149,11 @@ export class Runner {
       const dt = Math.min(remaining, 1 / 120);
       remaining -= dt;
       this.time += dt;
-      this.speed = Math.min(640, 330 + this.time * 3.3);
+      this.speed = Math.min(TOP_SPEED, START_SPEED + this.time * ACCELERATION);
       this.distance += this.speed * dt;
       this.updatePlayer(dt);
-      this.untilNext -= dt;
-      if (this.untilNext <= 0) this.spawn();
       for (const obstacle of this.obstacles) obstacle.x -= this.speed * dt;
+      while (PLAYER_FRONT + this.nextEncounter - this.distance <= this.width + 50) this.spawn();
       this.obstacles = this.obstacles.filter((o) => o.x + o.w > -30);
       if (this.obstacles.some((o) => overlaps(playerBox(this.player), o))) this.state = 'over';
     }
@@ -103,4 +169,5 @@ export class Runner {
   }
 
   get score() { return Math.floor(this.distance / 12); }
+  get reachedLighthouse() { return this.distance >= LIGHTHOUSE_DISTANCE; }
 }

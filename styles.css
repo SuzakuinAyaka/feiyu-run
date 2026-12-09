@@ -127,6 +127,11 @@ body[data-state="over"] #scene { animation: collision-shake 240ms ease-out; }
   letter-spacing: 0.04em;
 }
 #best { color: #365d69; font-size: 0.8em; font-weight: 600; }
+#lighthouse-seal { width: 28px; margin-left: 8px; color: #226776; transform: rotate(-8deg); }
+#lighthouse-seal svg { display: block; width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  #lighthouse-seal { animation: stamp-in 220ms ease-out; }
+}
 #score.new-record {
   color: #146678;
   text-shadow: 0 0 8px rgb(219 156 54 / 42%), 0 0 16px rgb(235 186 88 / 28%);

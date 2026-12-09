@@ -70,6 +70,11 @@ function updateScore() {
   }
   if (record && !wasRecord && game.state === 'running') announce('announceRecord');
   wasRecord = record;
+  const seal = $('lighthouse-seal');
+  if (seal.hidden === game.reachedLighthouse) {
+    seal.hidden = !game.reachedLighthouse;
+    if (game.reachedLighthouse && game.state === 'running') announce('lighthouseReached');
+  }
 }
 
 function updateUI() {
@@ -107,7 +112,9 @@ function updateUI() {
   const over = state === 'over';
   const record = over && isNewRecord(game.score, startingBest);
   $('overlay-title').textContent = t(over ? 'overTitle' : 'pausedTitle');
-  $('overlay-note').textContent = t(over ? 'overNote' : 'pausedNote', { score: game.score });
+  const resultKey = game.reachedLighthouse ? 'lighthouseResult' : 'overNote';
+  $('overlay-note').textContent = t(over ? resultKey : 'pausedNote', { score: game.score });
+  $('postmark-place').textContent = t(game.reachedLighthouse ? 'lighthousePostmark' : 'postmarkFrom');
   // 结束时才在明信片上写下留言，破纪录再加一枚红章；留言在更新前先清空，暂停时不残留。
   $('overlay-message').textContent = over ? t(record ? 'postcardRecord' : 'postcardPlain') : '';
   $('overlay-message').hidden = !over;

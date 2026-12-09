@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Runner, playerBox, overlaps } from '../src/engine.js';
+import { Runner, playerBox, overlaps, LIGHTHOUSE_DISTANCE } from '../src/engine.js';
 
 const fresh = () => new Runner({ random: () => 0.5, width: 900 });
 const step = (g, seconds) => { for (let n = 0; n < Math.round(seconds * 120); n++) g.update(1 / 120); };
@@ -101,22 +101,124 @@ test('屏幕变窄时障碍进入可视区，单帧卡顿不会穿越整屏', ()
   assert.ok(g.distance < 25); assert.equal(g.width, 600);
 });
 
-test('障碍间隔在 30 秒后平滑缩短，90 秒后保持下限且保留完整跳跃时间', () => {
+test('普通路段在 30～90 秒收紧，随后保持间隔下限并留足完整跳跃时间', () => {
   for (const roll of [0, 0.5, 1]) {
-    const g = new Runner({ random: () => roll });
     const intervals = [0, 30, 60, 90, 180].map((time) => {
-      g.time = time; g.spawn(); return g.untilNext;
+      const g = new Runner({ random: () => roll });
+      const start = 330 * time + 1.65 * time ** 2;
+      g.nextEncounter = start;
+      g.spawn();
+      return (g.nextEncounter - start) / Math.min(640, 330 + 3.3 * time);
     });
-    assert.equal(intervals[0], 1.4 + roll * 0.65);
-    assert.equal(intervals[0], intervals[1]);
+    assert.ok(Math.abs(intervals[0] - (1.4 + roll * 0.65)) < 1e-9);
+    assert.ok(Math.abs(intervals[0] - intervals[1]) < 1e-9);
     assert.ok(intervals[1] > intervals[2] && intervals[2] > intervals[3]);
-    assert.equal(intervals[3], intervals[4]);
-    assert.ok(intervals[3] >= 1.15 && intervals[3] <= 1.7);
+    assert.ok(Math.abs(intervals[3] - intervals[4]) < 1e-9);
+    assert.ok(Math.abs(intervals[3] - (1.15 + roll * 0.55)) < 1e-9);
   }
   const g = fresh(); g.start(); g.jump();
   let airborne = 0;
   do { g.update(1 / 120); airborne += 1 / 120; } while (g.player.y < 0);
   assert.ok(airborne + 0.3 < 1.15, `完整跳跃 ${airborne} 秒需保留动作准备时间`);
+});
+test('最近障碍按 25%、60%、全权重恢复，连续地面动作后提高海鸥权重', () => {
+  function sample(history, tickets) {
+    const counts = { rock: 0, log: 0, gull: 0 };
+    for (let i = 0; i < tickets; i++) {
+      const g = new Runner({ random: () => (i + 0.5) / tickets });
+      g.nextEncounter = 4000; g.gullIntroduced = true; g.recent = history;
+      g.spawn(); counts[g.obstacles[0].kind]++;
+    }
+    return counts;
+  }
+  assert.deepEqual(sample(['gull', 'rock'], 185), { rock: 25, log: 100, gull: 60 });
+  assert.deepEqual(sample(['log', 'rock'], 285), { rock: 25, log: 60, gull: 200 });
+});
+
+test('128 条海岸路线保留随机性、跨组不三连，灯塔前后都有空沙滩', () => {
+  const openings = new Set(), combinations = new Set();
+  let doubles = 0;
+  for (let seed = 1; seed <= 128; seed++) {
+    let state = seed;
+    const random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+    const g = new Runner({ random });
+    const route = [];
+    let lastPair = '', singles = 0, firstPairAt;
+    for (let i = 0; i < 140; i++) {
+      const start = g.nextEncounter;
+      g.obstacles = [];
+      g.spawn();
+      const group = g.obstacles;
+      if (group.length === 2) {
+        const key = group.map(o => o.kind).join('/');
+        assert.ok(route.includes('gull') && singles >= 2);
+        assert.ok(key !== lastPair || singles >= 4);
+        assert.ok(g.nextEncounter - (group[1].x - 130) >= 330 * 1.8);
+        firstPairAt ??= start;
+        combinations.add(key); lastPair = key; singles = 0;
+      } else singles++;
+      for (const o of group) {
+        assert.ok(o.x - 130 + o.w + 34 < LIGHTHOUSE_DISTANCE - 600 || o.x - 130 >= LIGHTHOUSE_DISTANCE + 650);
+        assert.ok(o.kind !== route.at(-1) || o.kind !== route.at(-2));
+        if (o.kind === route.at(-1)) doubles++;
+        route.push(o.kind);
+      }
+    }
+    assert.ok(firstPairAt < LIGHTHOUSE_DISTANCE - 600);
+    openings.add(route.slice(0, 12).join('/'));
+  }
+  assert.deepEqual([...combinations].sort(), ['gull/rock', 'log/gull']);
+  assert.ok(openings.size > 20 && doubles > 0);
+});
+
+test('灯塔在正式开跑 20～25 秒抵达，暂停冻结，重开清除', () => {
+  const g = fresh(); g.start({ entrance: true }); step(g, 3);
+  // 单独检验里程事件，跳过此局的障碍。
+  g.nextEncounter = Infinity;
+  step(g, 20); assert.equal(g.reachedLighthouse, false);
+  g.pause(); step(g, 8); assert.equal(g.reachedLighthouse, false);
+  g.resume(); step(g, 5); assert.equal(g.reachedLighthouse, true);
+  g.start(); assert.equal(g.reachedLighthouse, false);
+  assert.deepEqual(g.recent, [null, null]); assert.equal(g.lastPair, null);
+});
+
+test('两种组合在窄屏初段和极速都能提前看全，并通过真实跳蹲碰撞', () => {
+  for (const start of [5100, 60000]) {
+    for (const strategy of ['短跳后蹲', '长跳后快速落地', '蹲后起跳']) {
+      for (const offset of [-0.035, 0.035]) {
+        const gullFirst = strategy === '蹲后起跳';
+        const g = new Runner({ width: 600, random: () => gullFirst ? 1 : 0 });
+        g.start();
+        g.distance = start - 500;
+        const capTime = (640 - 330) / 3.3;
+        const capDistance = (640 + 330) * capTime / 2;
+        g.time = g.distance < capDistance ? (Math.sqrt(330 ** 2 + 6.6 * g.distance) - 330) / 3.3
+          : capTime + (g.distance - capDistance) / 640;
+        g.nextEncounter = start; g.gullIntroduced = true; g.singlesSincePair = 3;
+        g.spawn();
+        const [first, second] = g.obstacles;
+        assert.deepEqual([first.kind, second.kind], gullFirst ? ['gull', 'rock'] : ['log', 'gull']);
+        const ground = gullFirst ? second : first;
+        let jumpedAt, previewed = false;
+        while (second.x + second.w >= 95 && g.state === 'running') {
+          if (!previewed && (first.x - 130) / g.speed <= 0.24 + offset) {
+            assert.ok(second.x + second.w <= 600);
+            previewed = true;
+            if (gullFirst) g.duck(true);
+          }
+          if (gullFirst && first.x + first.w < 96) g.duck(false);
+          if (jumpedAt === undefined && (ground.x - 130) / g.speed <= 0.24 + offset) {
+            if (g.jump()) jumpedAt = g.time;
+          }
+          if (strategy === '短跳后蹲' && g.time - jumpedAt >= 0.09) g.releaseJump();
+          if (!gullFirst && first.x + first.w < 96 && (second.x - 130) / g.speed < 0.21) g.duck(true);
+          g.update(1 / 120);
+        }
+        assert.ok(previewed && jumpedAt !== undefined);
+        assert.equal(g.state, 'running', `${start} / ${strategy} / ${offset}`);
+      }
+    }
+  }
 });
 test('矩形仅边缘相触不判碰撞', () => {
   assert.equal(overlaps({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }), false);

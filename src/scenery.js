@@ -857,7 +857,7 @@ function drawShore(c, width, ground, depth, drift, time = 0, reduced = false) {
   c.restore();
 }
 
-export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0) {
+export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0, lighthouseX = width * 0.76) {
   const layout = sceneryLayout(width, height, ground, distance, reduced, seed);
   const horizon = layout.seaTop, depth = ground - horizon;
   const drift = reduced ? 0 : distance;
@@ -867,11 +867,8 @@ export function drawSea(c, width, height, ground, distance, time, reduced, seed 
   c.beginPath(); c.arc(sunX, sunY, radius * 1.28, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
   c.fillStyle = '#fff4c8'; c.beginPath(); c.arc(sunX, sunY, radius, 0, Math.PI * 2); c.fill();
   drawSkyFlocks(c, width, ground, time, seed, reduced);
-  const period = Math.max(920, width * 1.45);
-  const capeX = width * 0.76 - (drift * 0.018 % period);
   const capeSize = Math.min(1.2, horizon / 120, width / 680);
-  headland(c, capeX, horizon, capeSize);
-  if (capeX + period - 210 * capeSize < width) headland(c, capeX + period, horizon, capeSize);
+  if (lighthouseX + 164 * capeSize >= 0) headland(c, lighthouseX, horizon, capeSize);
   wash(c, width, horizon, ground, '#74b8c4', '#c4e9d8');
   c.fillStyle = '#dfefe0'; c.fillRect(0, horizon, width, 1.4);
   // 横向高光在远处密、近处疏，日光下的水面保留一条暖色倒影。

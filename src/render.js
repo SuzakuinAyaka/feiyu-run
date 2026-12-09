@@ -1,5 +1,6 @@
 import { runPose } from './animation.js';
 import { drawSea, drawSand, drawPalms } from './scenery.js';
+import { LIGHTHOUSE_DISTANCE } from './engine.js';
 
 const frames = [
   { x: 22, y: 40, w: 495, h: 510 },
@@ -264,7 +265,10 @@ export class Renderer {
     // 入场跑动只用于绘制，接续到正式跑酷；不计入得分或推进障碍生成时间。
     const distance = game.distance + (game.entranceElapsed || 0) * 330;
     // 远景太阳先绘制，随后云层覆盖它的重叠部分。
-    const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed);
+    // 入场时岬角随海岸微移；正式抵达时，灯塔恰好位于角色的上方。
+    const startX = w * 0.76 - (distance - game.distance) * 0.018;
+    const lighthouseX = this.reduced ? w * 0.76 : startX + (110 - startX) * game.distance / LIGHTHOUSE_DISTANCE;
+    const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed, lighthouseX);
     const drift = this.reduced ? 0 : distance * 0.045;
     [0.22, 0.61, 0.91].forEach((f, i) => {
       const span = w + 260;
