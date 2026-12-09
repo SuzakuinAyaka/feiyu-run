@@ -630,6 +630,34 @@ function wash(c, width, top, bottom, from, to) {
   c.fillRect(0, top, width, bottom - top);
 }
 
+// 以固定世界位置排布岛屿，只在出入视口时增减；0 号岬角上是唯一的灯塔。
+export function horizonIslands(width, distance, reduced, seed = 0) {
+  const spacing = Math.min(550, width * 0.55);
+  const origin = width * 0.76 - (reduced ? 0 : distance * 0.0025);
+  const islands = [];
+  for (let i = Math.floor(-origin / spacing) - 1; i <= Math.ceil((width - origin) / spacing) + 1; i++) {
+    const variation = fraction(seed + i * 17);
+    const x = origin + i * spacing + (i === 0 ? 0 : (variation - 0.5) * spacing * 0.18);
+    if (x < -250 || x > width + 250) continue;
+    islands.push({ index: i, x, span: spacing * (0.43 + variation * 0.27), height: 14 + fraction(seed + i * 29) * 19 });
+  }
+  return islands;
+}
+
+function distantIsland(c, island, horizon, scale) {
+  const { index, x, span, height } = island;
+  c.save(); c.translate(x, horizon); c.scale(span, height * scale);
+  const ridge = fraction(index * 7) - 0.5;
+  c.fillStyle = '#aec8c2';
+  c.beginPath(); c.moveTo(-0.5, 0.03);
+  c.bezierCurveTo(-0.36, -0.09, -0.3, -0.56, ridge * 0.5 - 0.13, -0.57);
+  c.bezierCurveTo(ridge * 0.5, -0.58, ridge * 0.5, -1.05, ridge * 0.5 + 0.12, -0.85);
+  c.quadraticCurveTo(0.34, -0.26, 0.5, 0.03); c.closePath(); c.fill();
+  c.fillStyle = '#97b8b2';
+  c.beginPath(); c.moveTo(-0.27, 0.03); c.quadraticCurveTo(-0.07, -0.65, 0.04, -0.4);
+  c.quadraticCurveTo(0.16, -0.24, 0.36, 0.03); c.closePath(); c.fill(); c.restore();
+}
+
 // 岬角和灯塔用同一组局部坐标绘制，随地平线缓慢移动。
 function headland(c, x, horizon, size) {
   c.save(); c.translate(x, horizon); c.scale(size, size);
@@ -857,7 +885,7 @@ function drawShore(c, width, ground, depth, drift, time = 0, reduced = false) {
   c.restore();
 }
 
-export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0, lighthouseX = width * 0.76) {
+export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0) {
   const layout = sceneryLayout(width, height, ground, distance, reduced, seed);
   const horizon = layout.seaTop, depth = ground - horizon;
   const drift = reduced ? 0 : distance;
@@ -868,7 +896,10 @@ export function drawSea(c, width, height, ground, distance, time, reduced, seed 
   c.fillStyle = '#fff4c8'; c.beginPath(); c.arc(sunX, sunY, radius, 0, Math.PI * 2); c.fill();
   drawSkyFlocks(c, width, ground, time, seed, reduced);
   const capeSize = Math.min(1.2, horizon / 120, width / 680);
-  if (lighthouseX + 164 * capeSize >= 0) headland(c, lighthouseX, horizon, capeSize);
+  for (const island of horizonIslands(width, distance, reduced, seed)) {
+    if (island.index === 0) headland(c, island.x, horizon, capeSize);
+    else distantIsland(c, island, horizon, capeSize);
+  }
   wash(c, width, horizon, ground, '#74b8c4', '#c4e9d8');
   c.fillStyle = '#dfefe0'; c.fillRect(0, horizon, width, 1.4);
   // 横向高光在远处密、近处疏，日光下的水面保留一条暖色倒影。

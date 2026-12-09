@@ -5,8 +5,8 @@ const START_SPEED = 330, ACCELERATION = 3.3, TOP_SPEED = 640;
 const PLAYER_X = 96, PLAYER_WIDTH = 34, PLAYER_FRONT = PLAYER_X + PLAYER_WIDTH;
 const LIGHTHOUSE_CLEAR_START = LIGHTHOUSE_DISTANCE - 600;
 const LIGHTHOUSE_CLEAR_END = LIGHTHOUSE_DISTANCE + 650;
-// 极速下提前 0.275 秒起跳，组合的第二只海鸥仍能完整出现在 600 宽的画布上。
-const PAIR_GAP = 240;
+// 换动作的余量按秒计算；速度越快，两个障碍之间的沙滩越长。
+const MAX_PAIR_SECONDS = 1.4;
 const shapes = {
   rock: { y: -49, w: 43, h: 49 },
   log: { y: -35, w: 66, h: 35 },
@@ -88,8 +88,8 @@ export class Runner {
     }
   }
 
-  chooseGroup(start, pressure) {
-    const roomForPair = start + PAIR_GAP + shapes.gull.w + PLAYER_WIDTH < LIGHTHOUSE_CLEAR_START || start >= LIGHTHOUSE_CLEAR_END;
+  chooseGroup(start, pressure, speed) {
+    const roomForPair = start + speed * MAX_PAIR_SECONDS + shapes.gull.w + PLAYER_WIDTH < LIGHTHOUSE_CLEAR_START || start >= LIGHTHOUSE_CLEAR_END;
     if (this.gullIntroduced && start >= 4900 && roomForPair && this.singlesSincePair >= 2
         && (!this.lastPair || this.random() < 0.21 + 0.34 * pressure)) {
       const weights = pairs.map(pair => {
@@ -111,8 +111,12 @@ export class Runner {
     const arrivalTime = (speed - START_SPEED) / ACCELERATION;
     const ramp = Math.max(0, Math.min(1, (arrivalTime - 30) / 60));
     const pressure = ramp * ramp * (3 - 2 * ramp);
-    const group = this.chooseGroup(start, pressure);
+    const group = this.chooseGroup(start, pressure, speed);
+    let pairGap = 0;
     if (group.length === 2) {
+      // 完整长跳约 0.75 秒；木头接海鸥即使自然落地也来得及再按蹲。
+      const minSeconds = group[0] === 'log' ? 1.0 : 0.86;
+      pairGap = speed * (minSeconds + this.random() * (MAX_PAIR_SECONDS - minSeconds));
       this.lastPair = group;
       this.singlesSincePair = 0;
     } else {
@@ -120,12 +124,14 @@ export class Runner {
       this.singlesSincePair++;
     }
     for (const [i, kind] of group.entries()) {
-      this.obstacles.push({ kind, x: PLAYER_FRONT + start + i * PAIR_GAP - this.distance, ...shapes[kind] });
+      const obstacle = { kind, x: PLAYER_FRONT + start + i * pairGap - this.distance, ...shapes[kind] };
+      if (i === 1) obstacle.leadGap = pairGap;
+      this.obstacles.push(obstacle);
       this.recent = [this.recent[1], kind];
     }
     const recovery = 1.4 - pressure * 0.25 + this.random() * (0.65 - pressure * 0.1);
     this.nextEncounter = start + speed * recovery;
-    if (group.length === 2) this.nextEncounter += PAIR_GAP + speed * 0.65;
+    if (group.length === 2) this.nextEncounter += pairGap + speed * 0.65;
     // 整个障碍（包括其移出角色碰撞盒的距离）均要避开灯塔前后的空沙滩。
     if (this.nextEncounter + shapes.log.w + PLAYER_WIDTH >= LIGHTHOUSE_CLEAR_START && this.nextEncounter < LIGHTHOUSE_CLEAR_END) {
       this.nextEncounter = LIGHTHOUSE_CLEAR_END;

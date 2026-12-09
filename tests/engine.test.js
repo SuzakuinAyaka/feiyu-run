@@ -182,40 +182,53 @@ test('灯塔在正式开跑 20～25 秒抵达，暂停冻结，重开清除', ()
   assert.deepEqual(g.recent, [null, null]); assert.equal(g.lastPair, null);
 });
 
-test('两种组合在窄屏初段和极速都能提前看全，并通过真实跳蹲碰撞', () => {
+function playPair(start, gapRoll, strategy, offset) {
+  const gullFirst = strategy === '蹲后起跳';
+  let draws = 0;
+  const g = new Runner({ width: 600, random: () => draws++ === 0 ? Number(gullFirst) : gapRoll });
+  g.start();
+  g.distance = start - 500;
+  const capTime = (640 - 330) / 3.3;
+  const capDistance = (640 + 330) * capTime / 2;
+  g.time = g.distance < capDistance ? (Math.sqrt(330 ** 2 + 6.6 * g.distance) - 330) / 3.3
+    : capTime + (g.distance - capDistance) / 640;
+  g.nextEncounter = start; g.gullIntroduced = true; g.singlesSincePair = 3;
+  g.spawn();
+  const [first, second] = g.obstacles;
+  assert.deepEqual([first.kind, second.kind], gullFirst ? ['gull', 'rock'] : ['log', 'gull']);
+  const speed = Math.min(640, Math.sqrt(330 ** 2 + 6.6 * start));
+  const minInterval = gullFirst ? 0.86 : 1;
+  assert.ok(Math.abs((second.x - first.x) / speed - (minInterval + (1.4 - minInterval) * gapRoll)) < 1e-9);
+  const ground = gullFirst ? second : first;
+  let jumpedAt, landedAt, previewed = false;
+  while (second.x + second.w >= 95 && g.state === 'running') {
+    if (!previewed && (first.x - 130) / g.speed <= 0.24 + offset) {
+      assert.ok(second.x + second.w <= 600 || second.x - second.leadGap <= 130 + g.speed * 0.6);
+      previewed = true;
+      if (gullFirst) g.duck(true);
+    }
+    if (gullFirst && first.x + first.w < 96 - 0.12 * g.speed) g.duck(false);
+    if (jumpedAt === undefined && (ground.x - 130) / g.speed <= 0.24 + offset) {
+      if (g.jump()) jumpedAt = g.time;
+    }
+    if (strategy === '短跳后蹲' && g.time - jumpedAt >= 0.09) g.releaseJump();
+    if (strategy === '长跳后快速落地' && first.x + first.w < 96) g.duck(true);
+    if (!gullFirst && jumpedAt !== undefined && g.player.y === 0 && g.player.vy === 0) {
+      landedAt ??= g.time;
+      if (g.time - landedAt >= 0.32) g.duck(true);
+    }
+    g.update(1 / 120);
+  }
+  assert.ok(previewed && jumpedAt !== undefined);
+  assert.equal(g.state, 'running', `${start} / ${strategy} / ${offset}`);
+}
+
+test('初段及极速的长短间距均可自然落地再蹲，也可快速落地或蹲后起跳', () => {
+  const strategies = ['短跳后蹲', '长跳自然落地', '长跳后快速落地', '蹲后起跳'];
   for (const start of [5100, 60000]) {
-    for (const strategy of ['短跳后蹲', '长跳后快速落地', '蹲后起跳']) {
-      for (const offset of [-0.035, 0.035]) {
-        const gullFirst = strategy === '蹲后起跳';
-        const g = new Runner({ width: 600, random: () => gullFirst ? 1 : 0 });
-        g.start();
-        g.distance = start - 500;
-        const capTime = (640 - 330) / 3.3;
-        const capDistance = (640 + 330) * capTime / 2;
-        g.time = g.distance < capDistance ? (Math.sqrt(330 ** 2 + 6.6 * g.distance) - 330) / 3.3
-          : capTime + (g.distance - capDistance) / 640;
-        g.nextEncounter = start; g.gullIntroduced = true; g.singlesSincePair = 3;
-        g.spawn();
-        const [first, second] = g.obstacles;
-        assert.deepEqual([first.kind, second.kind], gullFirst ? ['gull', 'rock'] : ['log', 'gull']);
-        const ground = gullFirst ? second : first;
-        let jumpedAt, previewed = false;
-        while (second.x + second.w >= 95 && g.state === 'running') {
-          if (!previewed && (first.x - 130) / g.speed <= 0.24 + offset) {
-            assert.ok(second.x + second.w <= 600);
-            previewed = true;
-            if (gullFirst) g.duck(true);
-          }
-          if (gullFirst && first.x + first.w < 96) g.duck(false);
-          if (jumpedAt === undefined && (ground.x - 130) / g.speed <= 0.24 + offset) {
-            if (g.jump()) jumpedAt = g.time;
-          }
-          if (strategy === '短跳后蹲' && g.time - jumpedAt >= 0.09) g.releaseJump();
-          if (!gullFirst && first.x + first.w < 96 && (second.x - 130) / g.speed < 0.21) g.duck(true);
-          g.update(1 / 120);
-        }
-        assert.ok(previewed && jumpedAt !== undefined);
-        assert.equal(g.state, 'running', `${start} / ${strategy} / ${offset}`);
+    for (const gapRoll of [0, 0.5, 1]) {
+      for (const strategy of strategies) {
+        for (const offset of [-0.035, 0.035]) playPair(start, gapRoll, strategy, offset);
       }
     }
   }

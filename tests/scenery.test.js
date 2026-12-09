@@ -1,8 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sceneryLayout, seaVisitor, drawPalms, seaWaves, skyFlocks, seaSplashes, tideState, shoreBounds } from '../src/scenery.js';
+import { sceneryLayout, seaVisitor, drawPalms, seaWaves, skyFlocks, seaSplashes, tideState, shoreBounds, horizonIslands } from '../src/scenery.js';
 import { Runner } from '../src/engine.js';
 import { Renderer } from '../src/render.js';
+
+test('灯塔与岛屿以相同的最远景速度漂移，长跑途中持续有海岸轮廓', () => {
+  for (const width of [600, 1152, 2400]) {
+    const start = horizonIslands(width, 0, false, 123);
+    const next = horizonIslands(width, 1000, false, 123);
+    for (const island of start.filter(o => o.x >= 0 && o.x <= width)) {
+      const shifted = next.find(o => o.index === island.index);
+      assert.ok(Math.abs(island.x - shifted.x - 2.5) < 1e-9);
+    }
+    for (let distance = 0; distance <= 1000000; distance += 3200) {
+      const visible = horizonIslands(width, distance, false, 123).filter(o => o.x >= 0 && o.x <= width);
+      assert.ok(visible.length >= 1);
+    }
+    assert.deepEqual(horizonIslands(width, 500000, true, 123), start);
+    assert.ok(!horizonIslands(width, 1000000, false, 123).some(o => o.index === 0));
+  }
+});
 
 test('背景先画太阳再画云朵，云层始终位于太阳上方', () => {
   const fills = [];
@@ -14,6 +31,22 @@ test('背景先画太阳再画云朵，云层始终位于太阳上方', () => {
   r.draw({ state: 'running', time: 0, distance: 0, player: { y: 0, ducking: false }, obstacles: [] });
   const sun = fills.indexOf('#f1dba4'), cloud = fills.indexOf('#fff');
   assert.ok(sun >= 0 && cloud > sun, `太阳填充 ${sun} 必须先于云层 ${cloud}`);
+});
+
+test('窄屏在第一次动作前预告屏外障碍，第二个障碍入画就收起票签', () => {
+  const c = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, {
+    get: (target, key) => key in target ? target[key] : () => {},
+  });
+  const r = Object.assign(Object.create(Renderer.prototype), { c, width: 600, height: 720, ground: 520, reduced: true, scenerySeed: 0 });
+  const g = new Runner(); g.start(); g.speed = 640;
+  const second = { kind: 'gull', w: 48, h: 22, y: -78, leadGap: 640 };
+  g.obstacles = [second];
+  const previews = [];
+  r.drawPairPreview = obstacle => previews.push(obstacle.kind);
+  for (const [x, expected] of [[1180, 0], [950, 1], [553, 2], [552, 2]]) {
+    second.x = x; r.draw(g); assert.equal(previews.length, expected);
+  }
+  assert.deepEqual(previews, ['gull', 'gull']);
 });
 
 test('沙滩小物位于跑道下方，椰树从沙地表面向上生长', () => {

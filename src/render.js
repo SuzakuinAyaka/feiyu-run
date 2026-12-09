@@ -1,6 +1,5 @@
 import { runPose } from './animation.js';
 import { drawSea, drawSand, drawPalms } from './scenery.js';
-import { LIGHTHOUSE_DISTANCE } from './engine.js';
 
 const frames = [
   { x: 22, y: 40, w: 495, h: 510 },
@@ -265,10 +264,7 @@ export class Renderer {
     // 入场跑动只用于绘制，接续到正式跑酷；不计入得分或推进障碍生成时间。
     const distance = game.distance + (game.entranceElapsed || 0) * 330;
     // 远景太阳先绘制，随后云层覆盖它的重叠部分。
-    // 入场时岬角随海岸微移；正式抵达时，灯塔恰好位于角色的上方。
-    const startX = w * 0.76 - (distance - game.distance) * 0.018;
-    const lighthouseX = this.reduced ? w * 0.76 : startX + (110 - startX) * game.distance / LIGHTHOUSE_DISTANCE;
-    const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed, lighthouseX);
+    const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed);
     const drift = this.reduced ? 0 : distance * 0.045;
     [0.22, 0.61, 0.91].forEach((f, i) => {
       const span = w + 260;
@@ -280,7 +276,12 @@ export class Renderer {
     drawSand(c, scenery, w, distance, this.reduced);
     this.updateEffects(game, distance, ground);
     this.drawTracks(ground, distance);
-    for (const obstacle of game.obstacles) this.obstacle(obstacle, ground, game.time);
+    for (const obstacle of game.obstacles) {
+      this.obstacle(obstacle, ground, game.time);
+      if (obstacle.leadGap && obstacle.x + obstacle.w > w && obstacle.x - obstacle.leadGap <= 130 + game.speed * 0.6) {
+        this.drawPairPreview(obstacle, ground);
+      }
+    }
     const p = game.player;
     const shadow = Math.max(0.35, 1 + p.y / 160);
     // 统一左上光源的顺光双层接触阴影：外圈柔和扩散、内圈紧贴脚底。
@@ -301,6 +302,21 @@ export class Renderer {
     c.drawImage(index < 0 ? this.runSprite : this.sprite, frame.x, frame.y, frame.w, frame.h, 132 - width - 116, -height, width, height);
     c.restore();
     this.drawDusts();
+  }
+
+  // 第二个障碍尚未完整入画时，在右缘用小票签预告，保持跑道上的物体距离可直接判断。
+  drawPairPreview(o, ground) {
+    const c = this.c;
+    c.save();
+    const zoom = Math.max(1, 0.85 / this.scale);
+    c.translate(this.width - 66 * zoom, ground - 112 - 35 * zoom);
+    c.scale(zoom, zoom);
+    c.fillStyle = '#fff5dd'; c.strokeStyle = '#426577'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(1, 1); c.lineTo(46, 1); c.lineTo(57, 18);
+    c.lineTo(46, 35); c.lineTo(1, 35); c.closePath(); c.fill(); c.stroke();
+    c.translate(8, (36 - 0.66 * o.h) / 2); c.scale(0.66, 0.66);
+    this.drawObstacleVector(c, { ...o, x: 0, y: -o.h }, o.h, 0);
+    c.restore();
   }
 
   obstacle(o, ground, time) {
