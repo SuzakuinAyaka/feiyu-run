@@ -212,11 +212,11 @@ async function loadSprite() {
     announce('announceError');
   }
   const loaded = (image, source) => new Promise((resolve, reject) => {
-    image.onload = resolve; image.onerror = reject; image.src = new URL(source, import.meta.url).href;
+    image.onload = resolve; image.onerror = reject; image.src = source;
   });
   Promise.all([
-    loaded(sprite, '../assets/feiyu-sprites.png'),
-    loaded(runSprite, '../assets/feiyu-run-cycle.png'),
+    loaded(sprite, $('action-sprites').href),
+    loaded(runSprite, $('run-sprites').href),
   ]).then(() => {
     if (attempt !== loadAttempt) return;
     clearTimeout(timer); renderer = new Renderer($('scene'), sprite, runSprite); game.resize(renderer.width);

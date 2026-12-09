@@ -8,7 +8,7 @@
 
 ## 游戏内角色
 
-- 文件：`assets/feiyu-sprites.png`，1536 × 1024 RGBA。
+- PNG 母版：`assets/originals/feiyu-sprites.png`，1536 × 1024 RGBA。
 - 生成方式：内置 imagegen，2026-10-30。未使用 API Key 或 CLI 回退。
 - 参考：用户提供的 `D:/Desktop/dafeiyu-chibi-character-sheet.png`。参考图本身不进入发布产物。没有把此参考推断成官方设定或官方授权。
 - 实际画面：保留彩色动漫细节的六姿态动作图，分别为三个跑动姿态、跳跃、下蹲和碰撞。背景透明；源 PNG 在透明像素中保留 RGB，不影响正常 Canvas alpha 合成。
@@ -21,7 +21,7 @@ Use case: illustration-story. Create a production GAME SPRITE SHEET for a cute p
 
 ## 新跑步动作图
 
-- 文件：`assets/feiyu-run-cycle.png`，1536 × 1024 RGBA，内置 imagegen 生成，2026-10-30。
+- PNG 母版：`assets/originals/feiyu-run-cycle.png`，1536 × 1024 RGBA，内置 imagegen 生成，2026-10-30。
 - 原因：原三姿态动作近似，换腿和重心变化不足。新图为 4 × 2 的八帧彩色动漫跑步图，包含落脚、承重、摆腿及腾空姿态；不是对动作质量作逐帧手绘的声明。
 - 参考：原游戏角色图和用户角色参考图。首轮图的帧间距不足，第二轮要求缩小角色并隔开透明间距；只将第二轮选定结果纳入项目。
 - 使用实际 alpha 轮廓确定 `runFrames`，各帧统一缩放倍率、脚底对齐；`src/animation.js` 以距离驱动步频，减少动态效果时保留步态、取消额外起伏与轻微倾斜。
@@ -34,6 +34,17 @@ Use case: illustration-story. Production sprite animation sheet, EXACT same reco
 ### 第二轮修正提示词
 
 Edit this sprite sheet to fix its game-engine layout. KEEP character design, smooth anime style and the eight distinct running poses. Required 1536x1024 canvas with EXACT 4-column x 2-row grid. All characters must be SMALLER, with each whole character including whale tail and hair fitting in a 280px-wide x 360px-high bounding box. Eight completely isolated sprites on true transparent background, no glow or shadow. CELL CENTRES top row (192,256), (576,256), (960,256), (1344,256); bottom row same x values at y768. Feet exactly at y440 on top row and y952 on bottom row. This leaves at least 50 transparent pixels at both sides of EACH cell, and at least70 transparent pixels at top/bottom. Do not enlarge characters to fill all available canvas. Important equal head sizes and body scales across frames. Strongly emphasize alternate LEFT and RIGHT leg contact, feet pass under pelvis in passing poses, arms swing opposite to legs. Keep blue whale maid costume consistent, face right. No divider lines, no text, no floor, no background; actual transparent alpha.
+
+## 发布用角色图
+
+发布用 WebP 保留透明通道。跑步图保留完整八帧（768 × 512），动作图从母版的第 550 行起裁到图底，再缩至 768 × 237，保留跳跃、下蹲和失败三个姿势。母版的尺寸和字节保持原样。
+
+需要重新生成时，在仓库根目录运行以下命令。对每张输出取 SHA-256 的前 12 位作为文件名中的版本，将生成图移到 `assets/` 并替换旧的 WebP，更新 `index.html` 中对应的预加载地址。修改裁剪起点或缩放倍率时同步调整 `src/render.js` 的取帧坐标。
+
+```powershell
+cwebp -q 85 -m 6 -alpha_q 100 -sharp_yuv -crop 0 550 1536 474 -resize 768 237 assets/originals/feiyu-sprites.png -o feiyu-sprites.webp
+cwebp -q 85 -m 6 -alpha_q 100 -sharp_yuv -resize 768 512 assets/originals/feiyu-run-cycle.png -o feiyu-run-cycle.webp
+```
 
 ## 场景及声音
 

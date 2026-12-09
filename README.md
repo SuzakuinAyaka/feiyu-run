@@ -65,6 +65,33 @@ node tools/serve.mjs --dist --subpath --port 4174
 
 最后一个命令在 `/feiyu-run/` 下提供构建产物，用于检查 GitHub Pages 项目路径。`dist/` 仅包含发布需要的文件，构建时会替换该目录。
 
+## 低带宽自托管
+
+运行 `npm run build`，将 `dist/` 的内容上传到站点的静态目录。站点可以部署到域名根路径或 `/feiyu-run/` 等子路径。角色 PNG 母版留在仓库的 `assets/originals/`，构建会自动排除该目录。
+
+自托管时开启 HTML、CSS、JavaScript 和 SVG 的 gzip 或 Brotli。首页和未带版本的脚本、样式每次访问时检查更新，带内容哈希的 WebP 可缓存一年。以下示例可放入独立站点的 Nginx `server` 块，站点启用 `mime.types` 后使用标准 MIME 类型。部署到子路径时，把构建产物放在 `root` 下对应的子目录。
+
+```nginx
+root /var/www/feiyu-run;
+index index.html;
+gzip on;
+gzip_comp_level 6;
+gzip_vary on;
+gzip_types text/css text/javascript application/javascript image/svg+xml;
+
+location / {
+    add_header Cache-Control "no-cache";
+    try_files $uri $uri/ =404;
+}
+
+location ~ "/assets/[^/]+\.[0-9a-f]{12}\.webp$" {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+}
+```
+
+`npm run check` 将 gzip 压缩后的冷启动资源预算控制在 300 KB 以内。共享 3 Mbps 上行时，以 10 个无缓存会话同时打开、10 秒内都能点开始为验收目标。现有 3 秒入场准备期从点开始后计时。
+
 ## GitHub Pages
 
 仓库内已配置 `.github/workflows/pages.yml`。将本项目上传至你拥有的 GitHub 仓库后，在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。推送到 `master` 或 `main` 会先测试、检查和构建，再发布 `dist/`；也可以手动运行工作流。

@@ -1,14 +1,13 @@
 import { runPose } from './animation.js';
 import { drawSea, drawSand, drawPalms } from './scenery.js';
 
-const frames = [
-  { x: 22, y: 40, w: 495, h: 510 },
-  { x: 540, y: 40, w: 480, h: 510 },
-  { x: 1030, y: 40, w: 490, h: 510 },
-  { x: 26, y: 558, w: 490, h: 452 },
-  { x: 523, y: 650, w: 510, h: 360 },
-  { x: 1090, y: 610, w: 435, h: 405 },
-];
+// 裁去旧跑姿后，动作图坐标以原图第 550 行为起点。两张发布图均缩放为一半。
+const spriteScale = 0.5;
+const actionFrames = {
+  jump: { x: 26, y: 8, w: 490, h: 452, height: 102 },
+  duck: { x: 523, y: 100, w: 510, h: 360, height: 58 },
+  crash: { x: 1090, y: 60, w: 435, h: 405, height: 78 },
+};
 // 按实际透明轮廓取帧，统一缩放倍率并对齐脚底，避免生成图的留白差异造成跳动。
 const runFrames = [
   { x: 19, y: 85, w: 351, h: 410 },
@@ -290,16 +289,18 @@ export class Renderer {
     c.beginPath(); c.ellipse(shadowX, ground + 2.6, 29 * shadow, 4.5 * shadow, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = `rgba(82, 65, 42, ${(0.27 * shadow * shadow).toFixed(3)})`;
     c.beginPath(); c.ellipse(shadowX - 1.5, ground + 2.2, 18.5 * shadow, 2.6 * shadow, 0, 0, Math.PI * 2); c.fill();
-    const index = game.state === 'over' ? 5 : p.y < 0 ? 3 : p.ducking ? 4 : -1;
+    const action = game.state === 'over' ? actionFrames.crash : p.y < 0 ? actionFrames.jump : p.ducking ? actionFrames.duck : null;
     const pose = runPose(distance, this.reduced);
-    const frame = index >= 0 ? frames[index] : runFrames[pose.frame];
-    const height = index < 0 ? frame.h / 4.1 : index === 4 ? 58 : index === 5 ? 78 : 102;
+    const frame = action ?? runFrames[pose.frame];
+    const height = action?.height ?? frame.h / 4.1;
     const width = frame.w / frame.h * height;
     // 碰撞只覆盖前方身体，飘动头发与尾巴不造成惩罚。
     c.save();
-    c.translate(116, ground + p.y + 2 + (index < 0 ? pose.bob : 0));
-    if (index < 0) c.rotate(pose.lean);
-    c.drawImage(index < 0 ? this.runSprite : this.sprite, frame.x, frame.y, frame.w, frame.h, 132 - width - 116, -height, width, height);
+    c.translate(116, ground + p.y + 2 + (action ? 0 : pose.bob));
+    if (!action) c.rotate(pose.lean);
+    c.drawImage(action ? this.sprite : this.runSprite,
+      frame.x * spriteScale, frame.y * spriteScale, frame.w * spriteScale, frame.h * spriteScale,
+      132 - width - 116, -height, width, height);
     c.restore();
     this.drawDusts();
   }
