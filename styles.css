@@ -149,13 +149,14 @@ body[data-state="over"] #score.new-record { animation: none; }
   animation: postcard-in 240ms ease-out backwards;
 }
 @keyframes postcard-in { from { opacity: 0; transform: translateY(-22px) rotate(-2.2deg); } to { opacity: 1; transform: none; } }
+/* 纸自成一个层叠上下文，印刷细线框压在最底层：邮票、邮戳、胶带是贴上去的，盖在细线上面。 */
 .postcard-paper {
-  position: absolute; inset: 0; pointer-events: none; rotate: -1deg;
+  position: absolute; inset: 0; pointer-events: none; rotate: -1deg; isolation: isolate;
   border: 1px solid var(--paper-edge); border-radius: var(--radius-panel);
   background: var(--paper-grain), var(--paper);
   box-shadow: var(--shadow-card);
 }
-.postcard-paper::after { content: ''; position: absolute; inset: 6px; border: 1px solid var(--paper-line); border-radius: 2px; }
+.postcard-paper::after { content: ''; position: absolute; inset: 6px; z-index: -1; border: 1px solid var(--paper-line); border-radius: 2px; }
 #overlay h2 {
   position: relative; margin: 0 auto 6px; max-width: 8.5em; color: var(--ink);
   font: 700 26px/1.2 var(--font-hand); letter-spacing: 0.04em;
@@ -457,9 +458,10 @@ dialog form { text-align: right; }
 #help-dialog form button { padding: 10px 28px; font-size: 14px; }
 .dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 /* 清空确认是一张便签：顶边一条胶，「确认清空」是实心红印章。 */
-#reset-dialog { position: relative; padding-top: 30px; background: var(--paper-grain), var(--paper-note); border-color: rgb(196 164 74 / 62%); }
+/* 顶边的胶条贴在边框内侧、不超出弹窗：模态弹窗一有横向溢出就会冒出滚动条；顶边框染成胶条的颜色，接缝看不出来。 */
+#reset-dialog { position: relative; padding-top: 30px; background: var(--paper-grain), var(--paper-note); border-color: rgb(196 164 74 / 62%); border-top-color: #fff8cd; }
 #reset-dialog::before {
-  content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 15px;
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 15px;
   border-bottom: 1px solid rgb(196 164 74 / 45%); border-radius: 5px 5px 0 0;
   background: linear-gradient(rgb(255 249 206 / 92%), rgb(240 222 138 / 74%));
 }
