@@ -1,3 +1,5 @@
+import { coastlineLayout, drawCoastalLandmarks } from './skyline.js';
+
 const fraction = (value) => { const n = Math.sin(value * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
 // 阳光海岸自然色盘：去掉偏跳脱的紫色，统一为珊瑚、奶油贝、海雾蓝绿、柔粉与暖砂色。
 const beachPalette = [
@@ -610,6 +612,40 @@ export function skyFlocks(width, ground, time, seed = 0, reduced = false) {
   return flocks;
 }
 
+const clouds = [
+  { x: 0.22, y: 0.64, size: 42, speed: 0.7 },
+  { x: 0.61, y: 0.28, size: 51, speed: 0.9 },
+  { x: 0.91, y: 0.46, size: 60, speed: 1.1 },
+];
+
+function drawSkyClouds(c, width, horizon, drift) {
+  const span = width + 260;
+  for (const [i, cloud] of clouds.entries()) {
+    const x = ((width * cloud.x + 125 - drift * 0.045 * cloud.speed) % span + span) % span - 125;
+    const size = Math.min(cloud.size, horizon * 0.24);
+    c.save(); c.translate(x, horizon * cloud.y); c.scale(size, size);
+    c.fillStyle = '#fff'; c.beginPath();
+    if (i === 1) {
+      // 高处是风吹薄的卷云，两笔之间透出晴空。
+      c.globalAlpha = 0.66;
+      c.moveTo(-1.65, 0.08); c.bezierCurveTo(-1.13, 0.02, -0.82, -0.3, -0.18, -0.26);
+      c.quadraticCurveTo(0.26, -0.21, 1.39, -0.43); c.bezierCurveTo(0.44, -0.03, -0.78, -0.12, -1.65, 0.08);
+      c.moveTo(-0.62, 0.12); c.quadraticCurveTo(-0.19, -0.01, 0.17, -0.01);
+      c.quadraticCurveTo(0.72, 0, 1.04, -0.12); c.quadraticCurveTo(0.53, 0.13, -0.62, 0.12); c.fill();
+    } else {
+      c.globalAlpha = 0.82;
+      c.moveTo(-1.4, 0.13); c.quadraticCurveTo(-1.29, 0.01, -0.95, 0);
+      c.quadraticCurveTo(-0.93, -0.22, -0.64, -0.19); c.bezierCurveTo(-0.5, -0.65, 0.02, -0.63, 0.15, -0.25);
+      c.quadraticCurveTo(0.48, -0.41, 0.67, -0.09); c.quadraticCurveTo(1.03, -0.1, 1.2, 0.09);
+      c.quadraticCurveTo(0.4, 0.19, -1.4, 0.13); c.fill();
+      c.fillStyle = '#cbe1da'; c.globalAlpha = 0.5; c.beginPath();
+      c.moveTo(-1.19, 0.12); c.quadraticCurveTo(-0.91, 0.04, -0.52, 0.07);
+      c.quadraticCurveTo(-0.22, -0.05, 0.24, 0.05); c.lineTo(0.89, 0.13); c.fill();
+    }
+    c.restore();
+  }
+}
+
 function drawSkyFlocks(c, width, ground, time, seed, reduced) {
   c.save(); c.strokeStyle = '#71909e'; c.lineWidth = 1.1; c.lineCap = 'round';
   for (const flock of skyFlocks(width, ground, time, seed, reduced)) {
@@ -625,12 +661,7 @@ function drawSkyFlocks(c, width, ground, time, seed, reduced) {
   c.restore();
 }
 
-function wash(c, width, top, bottom, from, to) {
-  c.fillStyle = getLinearGradient(c, `w:${from}:${to}`, top, bottom, [[0, from], [1, to]]);
-  c.fillRect(0, top, width, bottom - top);
-}
-
-// 以固定世界位置排布岛屿，只在出入视口时增减；0 号岬角上是唯一的灯塔。
+// 最远处的离岸小岛依世界位置排列，沿岸地标从这层海雾前经过。
 export function horizonIslands(width, distance, reduced, seed = 0) {
   const spacing = Math.min(550, width * 0.55);
   const origin = width * 0.76 - (reduced ? 0 : distance * 0.0025);
@@ -648,82 +679,14 @@ function distantIsland(c, island, horizon, scale) {
   const { index, x, span, height } = island;
   c.save(); c.translate(x, horizon); c.scale(span, height * scale);
   const ridge = fraction(index * 7) - 0.5;
-  c.fillStyle = '#aec8c2';
+  c.fillStyle = '#b9d1cd';
   c.beginPath(); c.moveTo(-0.5, 0.03);
   c.bezierCurveTo(-0.36, -0.09, -0.3, -0.56, ridge * 0.5 - 0.13, -0.57);
   c.bezierCurveTo(ridge * 0.5, -0.58, ridge * 0.5, -1.05, ridge * 0.5 + 0.12, -0.85);
   c.quadraticCurveTo(0.34, -0.26, 0.5, 0.03); c.closePath(); c.fill();
-  c.fillStyle = '#97b8b2';
+  c.fillStyle = '#a6c5c2';
   c.beginPath(); c.moveTo(-0.27, 0.03); c.quadraticCurveTo(-0.07, -0.65, 0.04, -0.4);
   c.quadraticCurveTo(0.16, -0.24, 0.36, 0.03); c.closePath(); c.fill(); c.restore();
-}
-
-// 岬角和灯塔用同一组局部坐标绘制，随地平线缓慢移动。
-function headland(c, x, horizon, size) {
-  c.save(); c.translate(x, horizon); c.scale(size, size);
-  // 海雾里的远脊、向阳的草坡和下方的岩岸依次叠绘。
-  c.fillStyle = '#b5cec5';
-  c.beginPath(); c.moveTo(-208, 1); c.bezierCurveTo(-173, -6, -151, -22, -124, -30);
-  c.quadraticCurveTo(-108, -34, -91, -30); c.quadraticCurveTo(-64, -28, -43, -15);
-  c.lineTo(16, 1); c.fill();
-  c.fillStyle = '#9bb7a5';
-  c.beginPath(); c.moveTo(-147, 1); c.bezierCurveTo(-109, -7, -92, -21, -68, -22);
-  c.bezierCurveTo(-38, -24, -24, -41, 2, -41); c.quadraticCurveTo(31, -42, 54, -29);
-  c.quadraticCurveTo(72, -20, 95, -16); c.lineTo(152, 1); c.fill();
-  c.fillStyle = '#adc1a7';
-  c.beginPath(); c.moveTo(-90, -12); c.quadraticCurveTo(-47, -29, -10, -37);
-  c.quadraticCurveTo(18, -43, 43, -31); c.quadraticCurveTo(19, -33, -14, -23);
-  c.quadraticCurveTo(-48, -18, -90, -12); c.fill();
-  // 小路沿坡折返，在靠近灯塔处逐渐收窄。
-  c.fillStyle = '#d7cfad';
-  c.beginPath(); c.moveTo(-58, -10); c.bezierCurveTo(-31, -22, 22, -23, 30, -30);
-  c.quadraticCurveTo(34, -33, 8, -39); c.quadraticCurveTo(42, -34, 33, -29);
-  c.bezierCurveTo(23, -22, -17, -20, -50, -9); c.fill();
-  c.fillStyle = '#c9c4a9';
-  c.beginPath(); c.moveTo(-119, 1); c.lineTo(-93, -4); c.lineTo(-74, -5); c.lineTo(-60, -12);
-  c.lineTo(-41, -11); c.lineTo(-29, -16); c.lineTo(-7, -17); c.lineTo(6, -24);
-  c.lineTo(28, -22); c.lineTo(38, -16); c.lineTo(56, -16); c.lineTo(73, -10);
-  c.lineTo(112, -7); c.lineTo(130, -3); c.lineTo(164, 1); c.fill();
-  c.fillStyle = '#98a99c';
-  c.beginPath(); c.moveTo(-63, 1); c.lineTo(-43, -8); c.lineTo(-34, -8); c.lineTo(-38, -2);
-  c.lineTo(-18, -6); c.lineTo(-24, 1); c.moveTo(-8, 1); c.lineTo(7, -20); c.lineTo(15, -21);
-  c.lineTo(10, -8); c.lineTo(22, -11); c.lineTo(17, 1); c.moveTo(34, 1);
-  c.lineTo(41, -12); c.lineTo(53, -13); c.lineTo(47, -4); c.lineTo(64, -5); c.lineTo(61, 1); c.fill();
-  c.strokeStyle = '#dad5bb'; c.lineWidth = 1.1;
-  c.beginPath(); c.moveTo(-35, -7); c.lineTo(-13, -12); c.moveTo(18, -17); c.lineTo(27, -16);
-  c.moveTo(67, -7); c.lineTo(84, -5); c.stroke();
-  c.strokeStyle = '#b7b7a1'; c.lineWidth = 0.8;
-  c.beginPath(); c.moveTo(-81, -3); c.quadraticCurveTo(-70, -4.5, -61, -7);
-  c.moveTo(-30, -10); c.lineTo(-20, -13); c.lineTo(-15, -13);
-  c.moveTo(21, -12); c.lineTo(30, -14); c.moveTo(77, -3); c.lineTo(92, -4.6); c.stroke();
-  c.strokeStyle = '#e2e5d3';
-  c.beginPath(); c.moveTo(-131, -0.5); c.quadraticCurveTo(-115, -2, -103, -1.5);
-  c.moveTo(17, -0.6); c.lineTo(32, -1.2); c.moveTo(97, -1); c.lineTo(125, -0.6); c.stroke();
-  // 背风侧的树冠沿坡聚集，轮廓之间露出草地。
-  c.fillStyle = '#829f90';
-  for (const [bx, by, radius] of [[-63,-19,3],[-58,-20,4],[-51,-21,3],[-36,-27,4],[-31,-29,4],[-24,-31,3],[42,-26,3]]) {
-    c.beginPath(); c.ellipse(bx, by, radius * 1.4, radius, -0.22, 0, Math.PI * 2); c.fill();
-  }
-  // 看守屋、塔身阴面和灯室栏杆共用海岸的暖灰与砖红色。
-  c.fillStyle = '#e9d8b8'; c.fillRect(15, -44, 16, 7); c.fillStyle = '#bdab92'; c.fillRect(27, -44, 4, 7);
-  c.fillStyle = '#b37c63'; c.beginPath(); c.moveTo(13, -43); c.lineTo(18, -49); c.lineTo(28, -49); c.lineTo(33, -43); c.fill();
-  c.fillStyle = '#7b8e86'; c.fillRect(19, -41.8, 2, 2.6); c.fillRect(24, -41.8, 2, 4.8);
-  c.fillStyle = '#fbebcb';
-  c.beginPath(); c.moveTo(-3, -39); c.lineTo(0, -72); c.lineTo(8, -72); c.lineTo(12, -39); c.fill();
-  c.fillStyle = '#cf8e74'; c.beginPath(); c.moveTo(-1.5, -55); c.lineTo(-1, -61); c.lineTo(9.3, -61); c.lineTo(10.1, -55); c.fill();
-  c.fillStyle = 'rgba(100,112,101,.23)'; c.beginPath(); c.moveTo(5.5, -72); c.lineTo(8, -72);
-  c.lineTo(12, -39); c.lineTo(6.5, -39); c.fill();
-  c.fillStyle = '#738b83'; c.fillRect(1.8, -66, 1.6, 2.6); c.fillRect(2.2, -48, 1.6, 2.7);
-  c.fillRect(2, -43, 3, 4); c.fillRect(-2.5, -72, 13, 1.8);
-  c.strokeStyle = '#788f88'; c.lineWidth = 0.8;
-  c.strokeRect(-2.3, -75, 12.5, 3.1);
-  c.beginPath(); c.moveTo(0.8, -75); c.lineTo(0.8, -72); c.moveTo(7.4, -75); c.lineTo(7.4, -72); c.stroke();
-  c.fillStyle = '#637f7c'; c.fillRect(-0.1, -80, 8.5, 7.5);
-  c.fillStyle = '#ffe4a7'; c.fillRect(1.1, -79, 2.5, 4.8); c.fillStyle = '#d6d9b6'; c.fillRect(4.6, -79, 2.2, 4.8);
-  c.fillStyle = '#b77560'; c.beginPath(); c.moveTo(-2, -80); c.quadraticCurveTo(0, -83, 4.1, -85);
-  c.quadraticCurveTo(8.2, -83, 10.3, -80); c.fill();
-  c.strokeStyle = '#76877d'; c.beginPath(); c.moveTo(4.1, -85); c.lineTo(4.1, -87); c.stroke();
-  c.restore();
 }
 
 function sailboat(c, x, y, size) {
@@ -918,23 +881,29 @@ function drawShore(c, width, ground, depth, drift, time = 0, reduced = false) {
   c.restore();
 }
 
-export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0) {
+export function drawSea(c, width, height, ground, distance, time, reduced, seed = 0, entranceElapsed = 0) {
   const layout = sceneryLayout(width, height, ground, distance, reduced, seed);
   const horizon = layout.seaTop, depth = ground - horizon;
   const drift = reduced ? 0 : distance;
-  wash(c, width, 0, horizon, '#a1d5e5', '#f9efcf');
+  c.fillStyle = getLinearGradient(c, 'sky', 0, horizon,
+    [[0, '#8ccbe6'], [0.66, '#d0e8e9'], [1, '#fbefd3']]);
+  c.fillRect(0, 0, width, horizon);
   const sunX = width * 0.27, sunY = horizon * 0.48, radius = Math.min(35, horizon * 0.19);
   c.fillStyle = '#f1dba4'; c.globalAlpha = 0.38;
   c.beginPath(); c.arc(sunX, sunY, radius * 1.28, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
   c.fillStyle = '#fff4c8'; c.beginPath(); c.arc(sunX, sunY, radius, 0, Math.PI * 2); c.fill();
+  drawSkyClouds(c, width, horizon, drift);
   drawSkyFlocks(c, width, ground, time, seed, reduced);
-  const capeSize = Math.min(1.2, horizon / 120, width / 680);
+  const islandScale = Math.min(1.2, horizon / 120, width / 680);
   for (const island of horizonIslands(width, distance, reduced, seed)) {
-    if (island.index === 0) headland(c, island.x, horizon, capeSize);
-    else distantIsland(c, island, horizon, capeSize);
+    distantIsland(c, island, horizon, islandScale);
   }
-  wash(c, width, horizon, ground, '#74b8c4', '#c4e9d8');
+  c.fillStyle = getLinearGradient(c, 'open-sea', horizon, ground,
+    [[0, '#84bdcb'], [0.5, '#9dd4d4'], [1, '#c4e9d8']]);
+  c.fillRect(0, horizon, width, depth);
   c.fillStyle = '#dfefe0'; c.fillRect(0, horizon, width, 1.4);
+  const coast = coastlineLayout(width, horizon, time + entranceElapsed, reduced, seed);
+  drawCoastalLandmarks(c, horizon, coast, getRenderScale(c));
   // 横向高光在远处密、近处疏，日光下的水面保留一条暖色倒影。
   for (let row = 0; row < 10; row++) {
     const t = (row + 0.5) / 10;
@@ -955,7 +924,7 @@ export function drawSea(c, width, height, ground, distance, time, reduced, seed 
     c.fillStyle = '#f6efc6'; c.fillRect(x - glint, y + 2, glint * 2, 1.2);
   }
   const boatSpan = width + 50;
-  const boatX = ((width * 0.48 + 25 - drift * 0.025) % boatSpan + boatSpan) % boatSpan - 25;
+  const boatX = ((width * 0.48 + 25 - coast.scroll - drift * 0.025) % boatSpan + boatSpan) % boatSpan - 25;
   sailboat(c, boatX, horizon + depth * 0.13, Math.min(1, depth / 210));
   drawShore(c, width, ground, depth, drift * 0.09, time, reduced);
   c.save();

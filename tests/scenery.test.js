@@ -4,7 +4,7 @@ import { sceneryLayout, seaVisitor, drawPalms, seaWaves, skyFlocks, seaSplashes,
 import { Runner } from '../src/engine.js';
 import { Renderer } from '../src/render.js';
 
-test('灯塔与岛屿以相同的最远景速度漂移，长跑途中持续有海岸轮廓', () => {
+test('离岸小岛在海雾中缓慢漂移，长跑途中持续有海岸轮廓', () => {
   for (const width of [600, 1152, 2400]) {
     const start = horizonIslands(width, 0, false, 123);
     const next = horizonIslands(width, 1000, false, 123);
@@ -21,7 +21,7 @@ test('灯塔与岛屿以相同的最远景速度漂移，长跑途中持续有�
   }
 });
 
-test('背景先画太阳再画云朵，云层始终位于太阳上方', () => {
+test('太阳、云层和沿岸地标从远至近绘制，云朵不会盖住灯塔', () => {
   const fills = [];
   const c = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, {
     get: (target, key) => key in target ? target[key] : () => { if (key === 'fill') fills.push(target.fillStyle); },
@@ -29,8 +29,8 @@ test('背景先画太阳再画云朵，云层始终位于太阳上方', () => {
   });
   const r = Object.assign(Object.create(Renderer.prototype), { c, width: 1200, height: 720, ground: 520, reduced: false, scenerySeed: 123 });
   r.draw({ state: 'running', time: 0, distance: 0, player: { y: 0, ducking: false }, obstacles: [] });
-  const sun = fills.indexOf('#f1dba4'), cloud = fills.indexOf('#fff');
-  assert.ok(sun >= 0 && cloud > sun, `太阳填充 ${sun} 必须先于云层 ${cloud}`);
+  const sun = fills.indexOf('#f1dba4'), cloud = fills.indexOf('#fff'), cape = fills.indexOf('#b5cec5');
+  assert.ok(sun >= 0 && cloud > sun && cape > cloud, `绘制次序：太阳 ${sun}、云层 ${cloud}、岬角 ${cape}`);
 });
 
 test('窄屏在第一次动作前预告屏外障碍，第二个障碍入画就收起票签', () => {

@@ -122,21 +122,6 @@ export class Renderer {
     return entry;
   }
 
-  cloud(x, y, size) {
-    const c = this.c;
-    c.save(); c.translate(x, y); c.scale(size, size);
-    c.fillStyle = '#fff';
-    c.globalAlpha = 0.82;
-    c.beginPath(); c.moveTo(-1.4, 0.13); c.quadraticCurveTo(-1.29, 0.01, -0.95, 0);
-    c.quadraticCurveTo(-0.93, -0.22, -0.64, -0.19); c.bezierCurveTo(-0.5, -0.65, 0.02, -0.63, 0.15, -0.25);
-    c.quadraticCurveTo(0.48, -0.41, 0.67, -0.09); c.quadraticCurveTo(1.03, -0.1, 1.2, 0.09);
-    c.quadraticCurveTo(0.4, 0.19, -1.4, 0.13); c.fill();
-    c.fillStyle = '#cbe1da'; c.globalAlpha = 0.5;
-    c.beginPath(); c.moveTo(-1.19, 0.12); c.quadraticCurveTo(-0.91, 0.04, -0.52, 0.07);
-    c.quadraticCurveTo(-0.22, -0.05, 0.24, 0.05); c.lineTo(0.89, 0.13); c.fill();
-    c.restore();
-  }
-
   updateEffects(game, distance, ground) {
     if (!this.tracks) this.resetEffects();
     if (this.reduced) {
@@ -263,14 +248,7 @@ export class Renderer {
     const c = this.c, w = this.width, h = this.height, ground = this.ground;
     // 入场跑动只用于绘制，接续到正式跑酷；不计入得分或推进障碍生成时间。
     const distance = game.distance + (game.entranceElapsed || 0) * 330;
-    // 远景太阳先绘制，随后云层覆盖它的重叠部分。
-    const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed);
-    const drift = this.reduced ? 0 : distance * 0.045;
-    [0.22, 0.61, 0.91].forEach((f, i) => {
-      const span = w + 260;
-      const x = ((w * f + 125 - drift * (0.7 + i * 0.2)) % span + span) % span - 125;
-      this.cloud(x, scenery.seaTop * [0.64, 0.28, 0.46][i], Math.min(42 + i * 9, scenery.seaTop * 0.24));
-    });
+    const scenery = drawSea(c, w, h, ground, distance, game.time, this.reduced, this.scenerySeed, game.entranceElapsed);
     // 椰树扎根在跑道后方的干沙上，角色和障碍最后绘制。
     drawPalms(c, scenery);
     drawSand(c, scenery, w, distance, this.reduced);
