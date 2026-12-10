@@ -1,6 +1,7 @@
 // 同一条海岸从右缘连续进入画面。地标的局部坐标以海平面为 y = 0。
 const places = ['lighthouse', 'town', 'harbor', 'bay'];
-const sectionSeconds = 18;
+// 每处地标停留约 60 秒再换下一景，远岸小岛同速轮换。
+const sectionSeconds = 60;
 const frame = { width: 400, height: 116, originX: 212, waterline: 104 };
 
 export function coastlineLayout(width, horizon, elapsed, reduced = false, seed = 0) {

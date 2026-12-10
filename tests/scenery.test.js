@@ -4,16 +4,17 @@ import { sceneryLayout, seaVisitor, drawPalms, seaWaves, skyFlocks, seaSplashes,
 import { Runner } from '../src/engine.js';
 import { Renderer } from '../src/render.js';
 
-test('离岸小岛在海雾中缓慢漂移，长跑途中持续有海岸轮廓', () => {
+test('离岸小岛与沿岸地标同速轮换，长跑途中持续有海岸轮廓', () => {
   for (const width of [600, 1152, 2400]) {
+    const spacing = Math.min(550, width * 0.55);
     const start = horizonIslands(width, 0, false, 123);
-    const next = horizonIslands(width, 1000, false, 123);
+    const next = horizonIslands(width, 1, false, 123);
     for (const island of start.filter(o => o.x >= 0 && o.x <= width)) {
       const shifted = next.find(o => o.index === island.index);
-      assert.ok(Math.abs(island.x - shifted.x - 2.5) < 1e-9);
+      assert.ok(Math.abs(island.x - shifted.x - spacing / 60) < 1e-9);
     }
-    for (let distance = 0; distance <= 1000000; distance += 3200) {
-      const visible = horizonIslands(width, distance, false, 123).filter(o => o.x >= 0 && o.x <= width);
+    for (let elapsed = 0; elapsed <= 1000000; elapsed += 3200) {
+      const visible = horizonIslands(width, elapsed, false, 123).filter(o => o.x >= 0 && o.x <= width);
       assert.ok(visible.length >= 1);
     }
     assert.deepEqual(horizonIslands(width, 500000, true, 123), start);

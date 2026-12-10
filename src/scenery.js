@@ -661,10 +661,10 @@ function drawSkyFlocks(c, width, ground, time, seed, reduced) {
   c.restore();
 }
 
-// 最远处的离岸小岛依世界位置排列，沿岸地标从这层海雾前经过。
-export function horizonIslands(width, distance, reduced, seed = 0) {
+// 最远处的离岸小岛按时间与沿岸地标同速排列，每 60 秒换过一处海岸轮廓。
+export function horizonIslands(width, elapsed, reduced, seed = 0) {
   const spacing = Math.min(550, width * 0.55);
-  const origin = width * 0.76 - (reduced ? 0 : distance * 0.0025);
+  const origin = width * 0.76 - (reduced ? 0 : elapsed * spacing / 60);
   const islands = [];
   for (let i = Math.floor(-origin / spacing) - 1; i <= Math.ceil((width - origin) / spacing) + 1; i++) {
     const variation = fraction(seed + i * 17);
@@ -895,7 +895,7 @@ export function drawSea(c, width, height, ground, distance, time, reduced, seed 
   drawSkyClouds(c, width, horizon, drift);
   drawSkyFlocks(c, width, ground, time, seed, reduced);
   const islandScale = Math.min(1.2, horizon / 120, width / 680);
-  for (const island of horizonIslands(width, distance, reduced, seed)) {
+  for (const island of horizonIslands(width, time + entranceElapsed, reduced, seed)) {
     distantIsland(c, island, horizon, islandScale);
   }
   c.fillStyle = getLinearGradient(c, 'open-sea', horizon, ground,
